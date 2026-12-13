@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:grocery_app/common/styles/spacing_style.dart';
-import 'package:grocery_app/common/widgets_common_login/custom_divider.dart';
-import 'package:grocery_app/common/widgets_common_login/sigin_extra.dart';
+import 'package:grocery_app/common/widgets/widgets_common_login/custom_divider.dart';
+import 'package:grocery_app/common/widgets/widgets_common_login/sigin_extra.dart';
+
 import 'package:grocery_app/features/auth/screens/signup/widgets/custom_form_signup.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:grocery_app/utils/constants/text_string.dart';
 import 'package:grocery_app/utils/helper/helper_fun.dart';
-import 'package:iconsax/iconsax.dart';
 
 class SignupScreen extends StatelessWidget {
   const SignupScreen({super.key});

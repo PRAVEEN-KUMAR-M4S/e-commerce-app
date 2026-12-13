@@ -1,7 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:grocery_app/common/success_screen/success_screen.dart';
+import 'package:grocery_app/common/widgets/success_screen/success_screen.dart';
+
 import 'package:grocery_app/features/auth/screens/login/screens/login_screen.dart';
 import 'package:grocery_app/utils/constants/assets_const.dart';
 

@@ -35,9 +35,6 @@ class EAppTextString {
 
   static const String signupwith = "or sign up with";
 
-  static const String homeappbarTitle = "Good day for shopping";
-  static const String homeappbarSubTitle = "Praveen";
-
   static const String verifyEmail = "Verify your email address";
   static const String confirmationSubTitle =
       "Congradulation of successfullt created an account on shopfy.As a next step we need tto verify your email";
@@ -58,4 +55,9 @@ class EAppTextString {
   static const String resendEmail = "Resend Email";
   static const String passResetMailSubTitle =
       "Your account security is our priority,We have send you a secure Link to change the Password and Keep your account Protected";
+
+  static const String homeAppBarTitle = "Good day for shopping";
+  static const String homeAppBarsubTitle = "Praveen Kumar S";
+
+  static const String popularCategory = "Popular Categories";
 }

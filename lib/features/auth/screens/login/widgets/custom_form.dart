@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:grocery_app/features/auth/screens/password_config/forget_password_screen.dart';
 import 'package:grocery_app/features/auth/screens/signup/screens/signup_screen.dart';
+import 'package:grocery_app/navigation_menu.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:grocery_app/utils/constants/text_string.dart';
 import 'package:iconsax/iconsax.dart';
@@ -55,7 +56,8 @@ class CustomForm extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-                onPressed: () {}, child: const Text(EAppTextString.signIN)),
+                onPressed: () => Get.off(() => const NavigationMenu()),
+                child: const Text(EAppTextString.signIN)),
           ),
           const SizedBox(
             height: EAppSizes.spaceBtItems,

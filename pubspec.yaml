@@ -70,6 +70,7 @@ flutter:
     - assets/font/
     - assets/images/
     - assets/animations/
+    - assets/categoryIcons/
   #   - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see

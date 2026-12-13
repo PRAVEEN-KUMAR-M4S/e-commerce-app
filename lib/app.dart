@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:grocery_app/features/auth/screens/login/screens/login_screen.dart';
 import 'package:grocery_app/features/auth/screens/onboarding_screen/onboard_screen.dart';
 import 'package:grocery_app/features/auth/screens/password_config/forget_password_screen.dart';
 import 'package:grocery_app/features/auth/screens/signup/screens/signup_screen.dart';
@@ -18,6 +19,6 @@ class MyApp extends StatelessWidget {
         themeMode: ThemeMode.system,
         theme: EAppTheme.lightTheme,
         darkTheme: EAppTheme.darkTheme,
-        home: const OnboardScreen());
+        home: const LoginScreen());
   }
 }

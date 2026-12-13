@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:grocery_app/common/styles/spacing_style.dart';
-import 'package:grocery_app/common/widgets_common_login/custom_divider.dart';
+import 'package:grocery_app/common/widgets/widgets_common_login/custom_divider.dart';
+import 'package:grocery_app/common/widgets/widgets_common_login/sigin_extra.dart';
+
 import 'package:grocery_app/features/auth/screens/login/widgets/custom_form.dart';
 import 'package:grocery_app/features/auth/screens/login/widgets/header.dart';
-import 'package:grocery_app/common/widgets_common_login/sigin_extra.dart';
 
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:grocery_app/utils/constants/text_string.dart';
