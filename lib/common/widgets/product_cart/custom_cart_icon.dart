@@ -5,10 +5,12 @@ import 'package:iconsax/iconsax.dart';
 class EAppCartCounterIcon extends StatelessWidget {
   final VoidCallback onPressed;
   final Color iconColor;
+  final int count;
   const EAppCartCounterIcon({
     super.key,
     required this.onPressed,
     required this.iconColor,
+    this.count = 0,
   });
 
   @override
@@ -21,24 +23,25 @@ class EAppCartCounterIcon extends StatelessWidget {
               Iconsax.shopping_bag,
               color: iconColor,
             )),
-        Positioned(
-          right: 0,
-          child: Container(
-            height: 20,
-            width: 20,
-            decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(100),
-                color: EAppColor.black.withOpacity(0.7)),
-            child: Center(
-              child: Text(
-                '10',
-                style: Theme.of(context).textTheme.labelMedium!.apply(
-                      color: EAppColor.white,
-                    ),
+        if (count > 0)
+          Positioned(
+            right: 0,
+            child: Container(
+              height: 20,
+              width: 20,
+              decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(100),
+                  color: EAppColor.black.withOpacity(0.7)),
+              child: Center(
+                child: Text(
+                  count > 99 ? '99+' : '$count',
+                  style: Theme.of(context).textTheme.labelSmall!.apply(
+                        color: EAppColor.white,
+                      ),
+                ),
               ),
             ),
-          ),
-        )
+          )
       ],
     );
   }

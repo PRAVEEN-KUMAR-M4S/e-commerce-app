@@ -9,12 +9,14 @@ class CustomSearchBar extends StatelessWidget {
   final String text;
   final IconData? icon;
   final bool showBorder, showBackground;
+  final VoidCallback? onTap;
   const CustomSearchBar({
     super.key,
     required this.text,
     this.icon = Iconsax.search_normal,
     this.showBorder = true,
     this.showBackground = true,
+    this.onTap,
   });
 
   @override
@@ -22,28 +24,32 @@ class CustomSearchBar extends StatelessWidget {
     final dark = EAppHelperFun.isDarkMode(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: EAppSizes.defaultSpace),
-      child: Container(
-        width: EAppDeviceUtls.getScreenWidth(context),
-        padding: const EdgeInsets.all(EAppSizes.md),
-        decoration: BoxDecoration(
-            color: showBackground
-                ? dark
-                    ? EAppColor.dark
-                    : EAppColor.light
-                : EAppColor.transperent,
-            borderRadius: BorderRadius.circular(EAppSizes.cardRaiusLg),
-            border: showBorder ? Border.all(color: EAppColor.grey) : null),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              color: dark ? EAppColor.light : EAppColor.darkerGrey,
-            ),
-            const SizedBox(
-              width: EAppSizes.spaceBtItems,
-            ),
-            Text(text, style: Theme.of(context).textTheme.bodyMedium)
-          ],
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(EAppSizes.cardRaiusLg),
+        child: Container(
+          width: EAppDeviceUtls.getScreenWidth(context),
+          padding: const EdgeInsets.all(EAppSizes.md),
+          decoration: BoxDecoration(
+              color: showBackground
+                  ? dark
+                      ? EAppColor.dark
+                      : EAppColor.light
+                  : EAppColor.transperent,
+              borderRadius: BorderRadius.circular(EAppSizes.cardRaiusLg),
+              border: showBorder ? Border.all(color: EAppColor.grey) : null),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                color: dark ? EAppColor.light : EAppColor.darkerGrey,
+              ),
+              const SizedBox(
+                width: EAppSizes.spaceBtItems,
+              ),
+              Text(text, style: Theme.of(context).textTheme.bodyMedium)
+            ],
+          ),
         ),
       ),
     );

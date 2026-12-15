@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:grocery_app/features/shop/controller/cart_controller.dart';
 import 'package:grocery_app/features/shop/screens/home/home.dart';
+import 'package:grocery_app/features/shop/screens/profile/profile_screen.dart';
+import 'package:grocery_app/features/shop/screens/store/store_screen.dart';
+import 'package:grocery_app/features/shop/screens/wishlist/wishlist_screen.dart';
 
 import 'package:iconsax/iconsax.dart';
 
@@ -33,5 +37,16 @@ class NavigationMenu extends StatelessWidget {
 
 class NavigationMenuController extends GetxController {
   final Rx<int> selectedIndex = 0.obs;
-  final screens = [HomeScreen()];
+  final screens = const [
+    HomeScreen(),
+    StoreScreen(),
+    WishlistScreen(),
+    ProfileScreen(),
+  ];
+
+  @override
+  void onInit() {
+    super.onInit();
+    Get.find<CartController>().fetch();
+  }
 }
