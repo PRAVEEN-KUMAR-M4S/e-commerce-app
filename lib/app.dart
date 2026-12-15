@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
-import 'package:grocery_app/features/auth/screens/login/screens/login_screen.dart';
-import 'package:grocery_app/features/auth/controller/auth_controller.dart';
+import 'package:grocery_app/core/di/init_dependencies.dart';
+import 'package:grocery_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:grocery_app/features/auth/presentation/screens/login_screen.dart';
 import 'package:grocery_app/navigation_menu.dart';
 import 'package:grocery_app/utils/theme/theme.dart';
 
@@ -11,8 +13,11 @@ class MyApp extends StatelessWidget {
   // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp(
-        title: 'Flutter Demo',
+    final authBloc = serviceLocator<AuthBloc>();
+    return BlocProvider<AuthBloc>.value(
+      value: authBloc,
+      child: GetMaterialApp(
+        title: 'Grocery App',
         debugShowCheckedModeBanner: false,
         themeMode: ThemeMode.system,
         theme: EAppTheme.lightTheme,
@@ -21,10 +26,14 @@ class MyApp extends StatelessWidget {
         // On Flutter 3.38 that fails, so add a root Overlay above the app.
         // This lets Get.snackbar work.
         builder: (context, child) => Overlay(
-          initialEntries: [OverlayEntry(builder: (_) => child ?? const SizedBox.shrink())],
+          initialEntries: [
+            OverlayEntry(builder: (_) => child ?? const SizedBox.shrink()),
+          ],
         ),
-        home: Get.find<AuthController>().isLoggedIn
+        home: authBloc.state.isLoggedIn
             ? const NavigationMenu()
-            : const LoginScreen());
+            : const LoginScreen(),
+      ),
+    );
   }
 }

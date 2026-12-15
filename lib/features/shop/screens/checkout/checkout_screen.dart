@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
-import 'package:grocery_app/common/widgets/appbar/appbar.dart';
-import 'package:grocery_app/features/auth/controller/auth_controller.dart';
+import 'package:grocery_app/core/common/widgets/appbar/appbar.dart';
+import 'package:grocery_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:grocery_app/navigation_menu.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
@@ -35,7 +36,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   void initState() {
     super.initState();
-    final user = Get.find<AuthController>().user.value;
+    final user = context.read<AuthBloc>().state.user;
     _name.text = user?.fullName ?? '';
   }
 

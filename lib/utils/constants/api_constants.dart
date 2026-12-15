@@ -12,9 +12,7 @@ class EApiConstants {
   // Auth
   static const String signup = '$baseUrl/auth/signup';
   static const String login = '$baseUrl/auth/login';
-  static const String refresh = '$baseUrl/auth/refresh';
   static const String logout = '$baseUrl/auth/logout';
-  static const String me = '$baseUrl/auth/me';
 
   // Products
   static const String products = '$baseUrl/products';

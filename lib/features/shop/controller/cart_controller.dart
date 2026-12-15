@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
+import 'package:grocery_app/core/di/init_dependencies.dart';
+import 'package:grocery_app/features/auth/presentation/bloc/auth_bloc.dart';
 
-import '../../auth/controller/auth_controller.dart';
 import '../models/cart_model.dart';
 import '../services/shop_service.dart';
 
@@ -19,7 +20,7 @@ class CartController extends GetxController {
 
   bool get isEmpty => cart.value?.items.isEmpty ?? true;
 
-  String? get _token => Get.find<AuthController>().accessToken;
+  String? get _token => serviceLocator<AuthBloc>().state.accessToken;
 
   Future<void> fetch() async {
     final token = _token;
@@ -28,7 +29,7 @@ class CartController extends GetxController {
     isLoading.value = true;
     errorMessage.value = null;
     try {
-      cart.value = await _service.cart(token);
+      cart.value = await _service.cart();
     } on ShopException catch (error) {
       errorMessage.value = error.message;
     } catch (_) {
@@ -40,7 +41,7 @@ class CartController extends GetxController {
 
   Future<bool> add(String productId, {int quantity = 1}) {
     return _send(
-      (token) => _service.addItem(token, productId, quantity: quantity),
+      () => _service.addItem(productId, quantity: quantity),
       'Could not add this item to the cart.',
     );
   }
@@ -48,19 +49,18 @@ class CartController extends GetxController {
   Future<bool> setQuantity(String productId, int quantity) {
     if (quantity < 1) return remove(productId);
     return _send(
-      (token) => _service.setQuantity(token, productId, quantity),
+      () => _service.setQuantity(productId, quantity),
       'Could not change the quantity.',
     );
   }
 
   Future<bool> remove(String productId) async {
-    final token = _token;
-    if (token == null) return false;
+    if (_token == null) return false;
 
     isUpdating.value = true;
     errorMessage.value = null;
     try {
-      await _service.removeItem(token, productId);
+      await _service.removeItem(productId);
       await fetch();
       return true;
     } on ShopException catch (error) {
@@ -75,13 +75,12 @@ class CartController extends GetxController {
   }
 
   Future<void> clear() async {
-    final token = _token;
-    if (token == null) return;
+    if (_token == null) return;
 
     isUpdating.value = true;
     errorMessage.value = null;
     try {
-      await _service.clearCart(token);
+      await _service.clearCart();
       await fetch();
     } on ShopException catch (error) {
       errorMessage.value = error.message;
@@ -96,11 +95,10 @@ class CartController extends GetxController {
   void reset() => cart.value = null;
 
   Future<bool> _send(
-    Future<EAppCart> Function(String token) call,
+    Future<EAppCart> Function() call,
     String fallback,
   ) async {
-    final token = _token;
-    if (token == null) {
+    if (_token == null) {
       errorMessage.value = 'Please sign in again.';
       return false;
     }
@@ -108,7 +106,7 @@ class CartController extends GetxController {
     isUpdating.value = true;
     errorMessage.value = null;
     try {
-      cart.value = await call(token);
+      cart.value = await call();
       return true;
     } on ShopException catch (error) {
       errorMessage.value = error.message;

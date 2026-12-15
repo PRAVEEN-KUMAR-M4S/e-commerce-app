@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:grocery_app/common/widgets/appbar/appbar.dart';
+import 'package:grocery_app/core/common/widgets/appbar/appbar.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:grocery_app/utils/helper/money.dart';
@@ -109,8 +109,9 @@ class _CartScreenState extends State<CartScreen> {
               onMinus: item.quantity > 1
                   ? () => _change(item, item.quantity - 1)
                   : null,
-              onPlus:
-                  item.canIncrease ? () => _change(item, item.quantity + 1) : null,
+              onPlus: item.canIncrease
+                  ? () => _change(item, item.quantity + 1)
+                  : null,
               onRemove: () => _remove(item),
             );
           },

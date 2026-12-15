@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:grocery_app/common/widgets/appbar/appbar.dart';
+import 'package:grocery_app/core/common/widgets/appbar/appbar.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:iconsax/iconsax.dart';
@@ -37,7 +37,8 @@ class WishlistScreen extends StatelessWidget {
               ),
               const SizedBox(height: EAppSizes.md),
               OutlinedButton(
-                onPressed: () => Get.to(() => const StoreScreen(showBack: true)),
+                onPressed: () =>
+                    Get.to(() => const StoreScreen(showBack: true)),
                 child: const Text('Browse products'),
               ),
             ],

@@ -1,5 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:grocery_app/features/auth/controller/auth_controller.dart';
+import 'package:grocery_app/core/di/init_dependencies.dart';
+import 'package:grocery_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:grocery_app/features/payment/services/payment_service.dart';
 import 'package:grocery_app/features/shop/models/order_model.dart';
 import 'package:grocery_app/features/shop/services/shop_service.dart';
@@ -50,7 +52,7 @@ class PaymentController extends GetxController {
   Future<void> pay(EAppOrder order) async {
     if (isBusy.value) return;
 
-    final token = Get.find<AuthController>().accessToken;
+    final token = serviceLocator<AuthBloc>().state.accessToken;
     if (token == null) {
       outcome.value = EAppPaymentOutcome(
         orderId: order.id,
@@ -65,8 +67,8 @@ class PaymentController extends GetxController {
     _orderId = order.id;
 
     try {
-      final payment = await _service.createPayment(token, order.id);
-      final user = Get.find<AuthController>().user.value;
+      final payment = await _service.createPayment(order.id);
+      final user = serviceLocator<AuthBloc>().state.user;
 
       _razorpay.open({
         'key': payment.keyId,
@@ -79,18 +81,28 @@ class PaymentController extends GetxController {
           'contact': order.delivery.phone,
           if (user?.email != null) 'email': user!.email,
         },
+        // Turn UPI on for Checkout. Without this, some accounts show cards
+        // and netbanking only.
+        'method': {
+          'upi': true,
+          'card': true,
+          'netbanking': true,
+          'wallet': true,
+        },
         'theme': {'color': '#2E7D32'},
       });
     } on ShopException catch (error) {
       _finish(paid: false, message: error.message);
-    } catch (_) {
+    } catch (e, st) {
+      debugPrint('Payment error: $e');
+      debugPrintStack(stackTrace: st);
       _finish(paid: false, message: 'Could not start the payment.');
     }
   }
 
   Future<void> _onSuccess(PaymentSuccessResponse response) async {
     final orderId = _orderId;
-    final token = Get.find<AuthController>().accessToken;
+    final token = serviceLocator<AuthBloc>().state.accessToken;
     final signature = response.signature;
 
     if (orderId == null) return;
@@ -105,7 +117,6 @@ class PaymentController extends GetxController {
 
     try {
       final status = await _service.verifyPayment(
-        token,
         orderId,
         razorpayOrderId: response.orderId!,
         razorpayPaymentId: response.paymentId!,

@@ -52,10 +52,10 @@ class PaymentsModel {
 
   factory PaymentsModel.fromMap(Map<String, dynamic> map) {
     return PaymentsModel(
-      orderId: map['orderId'] as String,
-      paymentId: map['paymentId'] as String,
-      keyId: map['keyId'] as String,
-      razorpayOrderId: map['razorpayOrderId'] as String,
+      orderId: map['order_id'] as String,
+      paymentId: map['payment_id'] as String,
+      keyId: map['razorpay_key_id'] as String,
+      razorpayOrderId: map['razorpay_order_id'] as String,
       amount: map['amount'] as double,
       currency: map['currency'] as String,
       status: map['status'] as String,

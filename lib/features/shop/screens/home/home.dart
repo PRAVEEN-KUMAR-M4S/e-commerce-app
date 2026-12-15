@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import 'package:grocery_app/common/widgets/custom_shapes/container/circular_container_widget.dart';
+import 'package:grocery_app/core/common/widgets/custom_shapes/container/circular_container_widget.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:grocery_app/utils/constants/text_string.dart';
@@ -45,7 +45,8 @@ class HomeScreen extends StatelessWidget {
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                     TextButton(
-                      onPressed: () => Get.to(() => const StoreScreen(showBack: true)),
+                      onPressed: () =>
+                          Get.to(() => const StoreScreen(showBack: true)),
                       child: const Text('View all'),
                     ),
                   ],
@@ -85,8 +86,7 @@ class HomeScreen extends StatelessWidget {
                 ),
                 sliver: SliverGrid.builder(
                   itemCount: items.length,
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     crossAxisSpacing: EAppSizes.spaceBtItems,
                     mainAxisSpacing: EAppSizes.spaceBtItems,

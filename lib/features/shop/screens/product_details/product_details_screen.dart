@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:grocery_app/common/widgets/appbar/appbar.dart';
-import 'package:grocery_app/common/widgets/product_cart/custom_cart_icon.dart';
+import 'package:grocery_app/core/common/widgets/appbar/appbar.dart';
+import 'package:grocery_app/core/common/widgets/product_cart/custom_cart_icon.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:grocery_app/utils/helper/helper_fun.dart';
@@ -174,9 +174,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             children: [
               EAppQuantityStepper(
                 quantity: _quantity,
-                onMinus: _quantity > 1
-                    ? () => setState(() => _quantity--)
-                    : null,
+                onMinus:
+                    _quantity > 1 ? () => setState(() => _quantity--) : null,
                 onPlus: _quantity < _maxQuantity
                     ? () => setState(() => _quantity++)
                     : null,
@@ -186,7 +185,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 child: ElevatedButton.icon(
                   onPressed: _product.isInStock ? _add : null,
                   icon: const Icon(Iconsax.shopping_bag, size: 18),
-                  label: Text(_product.isInStock ? 'Add to cart' : 'Out of stock'),
+                  label:
+                      Text(_product.isInStock ? 'Add to cart' : 'Out of stock'),
                 ),
               ),
             ],

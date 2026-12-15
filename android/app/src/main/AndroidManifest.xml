@@ -44,4 +44,16 @@
             <data android:mimeType="text/plain"/>
         </intent>
     </queries>
+    <!-- UPI apps, so Razorpay Checkout can show UPI on Android 11+. -->
+    <queries>
+        <package android:name="com.google.android.apps.nbu.paisa.user" />
+        <package android:name="com.phonepe.app" />
+        <package android:name="net.one97.paytm" />
+        <package android:name="in.org.npci.upiapp" />
+        <package android:name="com.whatsapp" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="upi" />
+        </intent>
+    </queries>
 </manifest>

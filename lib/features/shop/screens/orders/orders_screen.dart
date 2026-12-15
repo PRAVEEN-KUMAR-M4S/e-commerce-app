@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:grocery_app/common/widgets/appbar/appbar.dart';
+import 'package:grocery_app/core/common/widgets/appbar/appbar.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:grocery_app/utils/helper/date_time.dart';
@@ -119,8 +119,8 @@ class _OrderTile extends StatelessWidget {
             const SizedBox(height: EAppSizes.xs),
             Text(
               formatOrderDate(order.createdAt),
-              style: theme.textTheme.labelSmall
-                  ?.apply(color: EAppColor.darkGrey),
+              style:
+                  theme.textTheme.labelSmall?.apply(color: EAppColor.darkGrey),
             ),
             const SizedBox(height: EAppSizes.sm),
             Row(

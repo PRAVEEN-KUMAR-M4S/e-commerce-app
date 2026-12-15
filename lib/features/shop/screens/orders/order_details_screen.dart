@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:grocery_app/common/widgets/appbar/appbar.dart';
+import 'package:grocery_app/core/common/widgets/appbar/appbar.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:grocery_app/utils/helper/date_time.dart';
 import 'package:grocery_app/utils/helper/money.dart';
 import 'package:iconsax/iconsax.dart';
 
+import '../../../payment/controllers/payment_controller.dart';
 import '../../controller/order_controller.dart';
 import '../../models/order_model.dart';
 import '../../widgets/order_status_chip.dart';
@@ -28,12 +29,39 @@ class OrderDetailsScreen extends StatefulWidget {
 
 class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   late EAppOrder _order = widget.order;
+  final _orderController = Get.find<OrderController>();
+  final _payment = Get.find<PaymentController>();
+  Worker? _outcomeWorker;
+
+  @override
+  void initState() {
+    super.initState();
+    // The payment ends later, in a Razorpay callback. Listen for the result.
+    _outcomeWorker = ever<EAppPaymentOutcome?>(_payment.outcome, (value) async {
+      if (value == null || value.orderId != _order.id) return;
+      if (value.paid) await _refresh();
+      _showMessage(value.message);
+    });
+  }
+
+  @override
+  void dispose() {
+    _outcomeWorker?.dispose();
+    super.dispose();
+  }
 
   Future<void> _refresh() async {
-    final fresh = await Get.find<OrderController>().loadOrder(_order.id);
+    final fresh = await _orderController.loadOrder(_order.id);
     if (fresh != null && mounted) {
       setState(() => _order = fresh);
     }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 
   @override
@@ -124,13 +152,16 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
             const SizedBox(height: EAppSizes.md),
             _Section(
               title: 'Payment',
-              child: _PaymentNote(isPending: _order.isPending),
+              child: _PaymentBlock(
+                order: _order,
+                payment: _payment,
+              ),
             ),
             const SizedBox(height: EAppSizes.md),
             Text(
               'Order id: ${_order.id}',
-              style: theme.textTheme.labelSmall
-                  ?.apply(color: EAppColor.darkGrey),
+              style:
+                  theme.textTheme.labelSmall?.apply(color: EAppColor.darkGrey),
             ),
             const SizedBox(height: EAppSizes.xl),
           ],
@@ -224,16 +255,18 @@ class _ItemRow extends StatelessWidget {
   }
 }
 
-class _PaymentNote extends StatelessWidget {
-  const _PaymentNote({required this.isPending});
+/// The Pay button, or the paid note. Watches [PaymentController.isBusy].
+class _PaymentBlock extends StatelessWidget {
+  const _PaymentBlock({required this.order, required this.payment});
 
-  final bool isPending;
+  final EAppOrder order;
+  final PaymentController payment;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    if (!isPending) {
+    if (!order.isPending) {
       return Row(
         children: [
           const Icon(Iconsax.tick_circle, color: EAppColor.success, size: 18),
@@ -243,27 +276,30 @@ class _PaymentNote extends StatelessWidget {
       );
     }
 
-    // Razorpay is not connected yet. After it is:
-    // 1. POST /orders/{id}/payment with the access token.
-    //    The reply has razorpay_key_id, razorpay_order_id, amount, currency.
-    // 2. Open Razorpay Checkout on the device with those values.
-    // 3. POST /orders/{id}/payment/verify with razorpay_order_id,
-    //    razorpay_payment_id and razorpay_signature.
-    // 4. Reload this order and show the new status.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Payment is not connected yet.',
-          style: theme.textTheme.bodyMedium
-              ?.copyWith(fontWeight: FontWeight.w600),
+          'Pay with Razorpay to confirm this order.',
+          style: theme.textTheme.bodyMedium,
         ),
-        const SizedBox(height: 4),
-        Text(
-          'This order stays pending until you pay with Razorpay.',
-          style: theme.textTheme.labelSmall
-              ?.apply(color: EAppColor.textSecondary),
-        ),
+        const SizedBox(height: EAppSizes.md),
+        Obx(() {
+          final busy = payment.isBusy.value;
+          return SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: busy ? null : () => payment.pay(order),
+              child: busy
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text('Pay ${formatMoney(order.total)}'),
+            ),
+          );
+        }),
       ],
     );
   }
