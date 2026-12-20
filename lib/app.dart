@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
 import 'package:grocery_app/core/di/init_dependencies.dart';
 import 'package:grocery_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:grocery_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:grocery_app/features/auth/presentation/screens/login_screen.dart';
 import 'package:grocery_app/features/payment/presentation/bloc/payment_bloc.dart';
 import 'package:grocery_app/features/shop/presentation/bloc/shop_bloc.dart';
@@ -36,7 +37,7 @@ class MyApp extends StatelessWidget {
             OverlayEntry(builder: (_) => child ?? const SizedBox.shrink()),
           ],
         ),
-        home: authBloc.state.isLoggedIn
+        home: authBloc.state is AuthAuthenticated
             ? const NavigationMenu()
             : const LoginScreen(),
       ),

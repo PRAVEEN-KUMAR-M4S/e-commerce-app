@@ -1,29 +1,41 @@
 import 'package:equatable/equatable.dart';
 import 'package:grocery_app/features/auth/domain/entities/auth_user.dart';
 
-enum AuthStatus { loading, authenticated, unauthenticated, failure }
-
-/// The session of the whole app: who is signed in and with which token.
-///
-/// The login and signup screens also read it: [loading] disables the button,
-/// [failure] shows [message], and [authenticated] opens the home screen.
-class AuthState extends Equatable {
-  const AuthState({
-    required this.status,
-    this.user,
-    this.accessToken,
-    this.message,
-  });
-
-  final AuthStatus status;
-  final AuthUser? user;
-  final String? accessToken;
-  final String? message;
-
-  bool get isLoggedIn => status == AuthStatus.authenticated;
-
-  bool get isLoading => status == AuthStatus.loading;
+/// The session of the whole app. Each state is one possible situation.
+sealed class AuthState extends Equatable {
+  const AuthState();
 
   @override
-  List<Object?> get props => [status, user, accessToken, message];
+  List<Object?> get props => const [];
+}
+
+/// A login or signup request is in progress.
+final class AuthLoading extends AuthState {
+  const AuthLoading();
+}
+
+/// A user is signed in. The saved session, or a new login, produced this.
+final class AuthAuthenticated extends AuthState {
+  const AuthAuthenticated({required this.user, this.accessToken});
+
+  final AuthUser user;
+  final String? accessToken;
+
+  @override
+  List<Object?> get props => [user, accessToken];
+}
+
+/// No user is signed in. The app shows the login screen.
+final class AuthUnauthenticated extends AuthState {
+  const AuthUnauthenticated();
+}
+
+/// The last login or signup failed. [message] says why.
+final class AuthFailure extends AuthState {
+  const AuthFailure(this.message);
+
+  final String message;
+
+  @override
+  List<Object?> get props => [message];
 }

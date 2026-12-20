@@ -20,7 +20,8 @@ class HomeAppBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<AuthBloc, AuthState>(
       builder: (context, state) {
-        final name = state.user?.fullName?.trim();
+        final user = state is AuthAuthenticated ? state.user : null;
+        final name = user?.fullName?.trim();
         return BlocBuilder<ShopBloc, ShopState>(
           builder: (context, shopState) {
             return EAppBar(

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
 import 'package:grocery_app/core/common/widgets/appbar/appbar.dart';
 import 'package:grocery_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:grocery_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:grocery_app/features/shop/domain/entities/order.dart';
 import 'package:grocery_app/features/shop/presentation/bloc/shop_bloc.dart';
 import 'package:grocery_app/features/shop/presentation/bloc/shop_event.dart';
@@ -34,7 +35,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   void initState() {
     super.initState();
-    final user = context.read<AuthBloc>().state.user;
+    final auth = context.read<AuthBloc>().state;
+    final user = auth is AuthAuthenticated ? auth.user : null;
     _name.text = user?.fullName ?? '';
   }
 

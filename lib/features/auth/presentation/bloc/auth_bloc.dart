@@ -41,28 +41,22 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     SessionStorage storage,
   ) {
     final user = cachedUser();
-    return AuthState(
-      status:
-          user == null ? AuthStatus.unauthenticated : AuthStatus.authenticated,
-      user: user,
-      accessToken: storage.accessToken,
-    );
+    if (user == null) return const AuthUnauthenticated();
+    return AuthAuthenticated(user: user, accessToken: storage.accessToken);
   }
 
   Future<void> _onLogin(
     AuthLogin event,
     Emitter<AuthState> emit,
   ) async {
-    emit(const AuthState(status: AuthStatus.loading));
+    emit(const AuthLoading());
 
     final result = await _login(
       LoginParams(email: event.email, password: event.password),
     );
 
     result.fold(
-      (failure) => emit(
-        AuthState(status: AuthStatus.failure, message: failure.message),
-      ),
+      (failure) => emit(AuthFailure(failure.message)),
       // The repository saved the new session. Read it back.
       (_) => emit(_readState(_cachedUser, _storage)),
     );
@@ -72,7 +66,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthSignup event,
     Emitter<AuthState> emit,
   ) async {
-    emit(const AuthState(status: AuthStatus.loading));
+    emit(const AuthLoading());
 
     final result = await _signup(
       SignupParams(
@@ -83,9 +77,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
 
     result.fold(
-      (failure) => emit(
-        AuthState(status: AuthStatus.failure, message: failure.message),
-      ),
+      (failure) => emit(AuthFailure(failure.message)),
       // The repository saved the new session. Read it back.
       (_) => emit(_readState(_cachedUser, _storage)),
     );
@@ -108,6 +100,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     } else {
       await _storage.clear();
     }
-    emit(const AuthState(status: AuthStatus.unauthenticated));
+    emit(const AuthUnauthenticated());
   }
 }

@@ -45,13 +45,13 @@ class _CustomFormState extends State<CustomForm> {
       listener: (context, state) {
         // Ignore the state change when the signup screen is on top.
         if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
-        if (state.status == AuthStatus.authenticated) {
+        if (state is AuthAuthenticated) {
           Get.offAll(() => const NavigationMenu());
         }
-        if (state.status == AuthStatus.failure) {
+        if (state is AuthFailure) {
           Get.snackbar(
             'Sign in failed',
-            state.message ?? 'Please try again.',
+            state.message,
             snackPosition: SnackPosition.BOTTOM,
           );
         }
@@ -128,9 +128,10 @@ class _CustomFormState extends State<CustomForm> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                        onPressed:
-                            state.isLoading ? null : () => _submit(context),
-                        child: state.isLoading
+                        onPressed: state is AuthLoading
+                            ? null
+                            : () => _submit(context),
+                        child: state is AuthLoading
                             ? const SizedBox(
                                 height: 20,
                                 width: 20,

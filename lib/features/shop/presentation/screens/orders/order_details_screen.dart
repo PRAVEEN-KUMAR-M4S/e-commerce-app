@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:grocery_app/core/common/widgets/appbar/appbar.dart';
 import 'package:grocery_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:grocery_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:grocery_app/features/payment/presentation/bloc/payment_bloc.dart';
 import 'package:grocery_app/features/payment/presentation/bloc/payment_event.dart';
 import 'package:grocery_app/features/payment/presentation/bloc/payment_state.dart';
@@ -314,7 +315,8 @@ class _PaymentBlock extends StatelessWidget {
   }
 
   void _pay(BuildContext context) {
-    final email = context.read<AuthBloc>().state.user?.email;
+    final auth = context.read<AuthBloc>().state;
+    final email = auth is AuthAuthenticated ? auth.user.email : null;
     context.read<PaymentBloc>().add(
           PaymentPayRequested(order: order, email: email),
         );

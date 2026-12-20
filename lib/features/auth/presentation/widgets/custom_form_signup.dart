@@ -61,14 +61,14 @@ class _CustomFormSignupState extends State<CustomFormSignup> {
       listener: (context, state) {
         // Ignore the state change when the login screen is on top.
         if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
-        if (state.status == AuthStatus.authenticated) {
+        if (state is AuthAuthenticated) {
           // The backend returns tokens at signup, so no email step is needed.
           Get.offAll(() => const NavigationMenu());
         }
-        if (state.status == AuthStatus.failure) {
+        if (state is AuthFailure) {
           Get.snackbar(
             'Sign up failed',
-            state.message ?? 'Please try again.',
+            state.message,
             snackPosition: SnackPosition.BOTTOM,
           );
         }
@@ -215,8 +215,8 @@ class _CustomFormSignupState extends State<CustomFormSignup> {
                   width: double.infinity,
                   child: ElevatedButton(
                       onPressed:
-                          state.isLoading ? null : () => _submit(context),
-                      child: state.isLoading
+                          state is AuthLoading ? null : () => _submit(context),
+                      child: state is AuthLoading
                           ? const SizedBox(
                               height: 20,
                               width: 20,

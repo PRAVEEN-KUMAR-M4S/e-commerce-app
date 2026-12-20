@@ -22,13 +22,13 @@ class ProfileScreen extends StatelessWidget {
     final theme = Theme.of(context);
     return BlocConsumer<AuthBloc, AuthState>(
       listener: (context, state) {
-        if (state.status == AuthStatus.unauthenticated) {
+        if (state is AuthUnauthenticated) {
           context.read<ShopBloc>().add(const CartResetRequested());
           Get.offAll(() => const LoginScreen());
         }
       },
       builder: (context, state) {
-        final user = state.user;
+        final user = state is AuthAuthenticated ? state.user : null;
         final name = user?.fullName?.trim();
         final initials = _initials(name);
 
