@@ -82,9 +82,8 @@ class CartModel {
           : const [],
       itemCount: (json['item_count'] as num?)?.toInt() ?? 0,
       totalQuantity: (json['total_quantity'] as num?)?.toInt() ?? 0,
-      subtotal: json['subtotal'] is num
-          ? (json['subtotal'] as num).toDouble()
-          : 0,
+      subtotal:
+          json['subtotal'] is num ? (json['subtotal'] as num).toDouble() : 0,
     );
   }
 

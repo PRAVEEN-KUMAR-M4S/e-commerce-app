@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
 
-import '../../../utils/constants/color.dart';
-import '../../../utils/constants/size.dart';
-import '../../../utils/helper/money.dart';
-import '../domain/entities/product.dart';
-import '../presentation/bloc/cart_bloc.dart';
-import '../presentation/bloc/cart_event.dart';
-import '../presentation/bloc/cart_state.dart';
+import '../../../../utils/constants/color.dart';
+import '../../../../utils/constants/size.dart';
+import '../../../../utils/helper/money.dart';
+import '../../domain/entities/product.dart';
+import '../bloc/shop_bloc.dart';
+import '../bloc/shop_event.dart';
+import '../bloc/shop_state.dart';
 import 'product_image.dart';
 
 /// A product tile for the home and store grids.
@@ -28,7 +28,7 @@ class _EAppProductCardState extends State<EAppProductCard> {
   void _add(BuildContext context) {
     final token = Object();
     _pendingToken = token;
-    context.read<CartBloc>().add(
+    context.read<ShopBloc>().add(
           CartItemAdded(productId: widget.product.id, token: token),
         );
   }
@@ -37,9 +37,9 @@ class _EAppProductCardState extends State<EAppProductCard> {
   Widget build(BuildContext context) {
     final product = widget.product;
     final theme = Theme.of(context);
-    return BlocListener<CartBloc, CartState>(
+    return BlocListener<ShopBloc, ShopState>(
       listener: (context, state) {
-        final feedback = state.feedback;
+        final feedback = state.cart.feedback;
         if (feedback == null || feedback.token != _pendingToken) return;
         _pendingToken = null;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -115,8 +115,7 @@ class _EAppProductCardState extends State<EAppProductCard> {
                     width: 32,
                     child: IconButton(
                       padding: EdgeInsets.zero,
-                      onPressed:
-                          product.isInStock ? () => _add(context) : null,
+                      onPressed: product.isInStock ? () => _add(context) : null,
                       style: IconButton.styleFrom(
                         backgroundColor: EAppColor.primary,
                         foregroundColor: EAppColor.white,

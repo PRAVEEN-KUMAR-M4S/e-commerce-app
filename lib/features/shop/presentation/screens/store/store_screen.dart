@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
 import 'package:grocery_app/core/common/widgets/appbar/appbar.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/product_bloc.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/product_event.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/product_state.dart';
-import 'package:grocery_app/features/shop/screens/product_details/product_details_screen.dart';
-import 'package:grocery_app/features/shop/widgets/product_card.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_event.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_state.dart';
+import 'package:grocery_app/features/shop/presentation/screens/product_details/product_details_screen.dart';
+import 'package:grocery_app/features/shop/presentation/widgets/product_card.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:iconsax/iconsax.dart';
@@ -35,7 +35,7 @@ class _StoreScreenState extends State<StoreScreen> {
   @override
   void initState() {
     super.initState();
-    final bloc = context.read<ProductBloc>();
+    final bloc = context.read<ShopBloc>();
     bloc.add(const ProductQueryChanged(''));
     bloc.add(ProductCategoryChanged(widget.initialCategory));
   }
@@ -63,7 +63,7 @@ class _StoreScreenState extends State<StoreScreen> {
               const SizedBox(height: EAppSizes.md),
               OutlinedButton(
                 onPressed: () =>
-                    context.read<ProductBloc>().add(const ProductLoadRequested()),
+                    context.read<ShopBloc>().add(const ProductLoadRequested()),
                 child: const Text('Try again'),
               ),
             ],
@@ -103,8 +103,9 @@ class _StoreScreenState extends State<StoreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<ProductBloc, ProductState>(
-      builder: (context, state) {
+    return BlocBuilder<ShopBloc, ShopState>(
+      builder: (context, shop) {
+        final state = shop.product;
         final categories = state.categories;
         return Scaffold(
           appBar: EAppBar(
@@ -119,9 +120,8 @@ class _StoreScreenState extends State<StoreScreen> {
                 ),
                 child: TextField(
                   controller: _search,
-                  onChanged: (value) => context
-                      .read<ProductBloc>()
-                      .add(ProductQueryChanged(value)),
+                  onChanged: (value) =>
+                      context.read<ShopBloc>().add(ProductQueryChanged(value)),
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
                     hintText: 'Search products',
@@ -130,7 +130,7 @@ class _StoreScreenState extends State<StoreScreen> {
                       onPressed: () {
                         _search.clear();
                         context
-                            .read<ProductBloc>()
+                            .read<ShopBloc>()
                             .add(const ProductQueryChanged(''));
                       },
                       icon: const Icon(Iconsax.close_circle),
@@ -157,7 +157,7 @@ class _StoreScreenState extends State<StoreScreen> {
                       label: Text(isAll ? 'All' : category!),
                       selected: selected,
                       onSelected: (_) => context
-                          .read<ProductBloc>()
+                          .read<ShopBloc>()
                           .add(ProductCategoryChanged(category)),
                     );
                   },
@@ -180,7 +180,7 @@ class _StoreScreenState extends State<StoreScreen> {
                     PopupMenuButton<String>(
                       initialValue: state.sort,
                       onSelected: (value) => context
-                          .read<ProductBloc>()
+                          .read<ShopBloc>()
                           .add(ProductSortChanged(value)),
                       itemBuilder: (_) => [
                         for (final entry in _sorts.entries)

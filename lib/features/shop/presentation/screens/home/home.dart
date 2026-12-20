@@ -2,14 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
 import 'package:grocery_app/core/common/widgets/custom_shapes/container/circular_container_widget.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/cart_bloc.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/cart_event.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/product_bloc.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/product_event.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/product_state.dart';
-import 'package:grocery_app/features/shop/screens/product_details/product_details_screen.dart';
-import 'package:grocery_app/features/shop/screens/store/store_screen.dart';
-import 'package:grocery_app/features/shop/widgets/product_card.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_event.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_state.dart';
+import 'package:grocery_app/features/shop/presentation/screens/product_details/product_details_screen.dart';
+import 'package:grocery_app/features/shop/presentation/screens/store/store_screen.dart';
+import 'package:grocery_app/features/shop/presentation/widgets/product_card.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:grocery_app/utils/constants/text_string.dart';
@@ -20,14 +18,14 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   Future<void> _refresh(BuildContext context) async {
-    final products = context.read<ProductBloc>();
-    final cart = context.read<CartBloc>();
+    final shop = context.read<ShopBloc>();
     final productsDone =
-        products.stream.firstWhere((state) => !state.isLoading);
-    final cartDone = cart.stream.firstWhere((state) => !state.isLoading);
-    products.add(const ProductLoadRequested());
-    cart.add(const CartFetchRequested());
-    await Future.wait([productsDone, cartDone]);
+        shop.stream.firstWhere((state) => !state.product.isLoading);
+    shop.add(const ProductLoadRequested());
+    await productsDone;
+    final cartDone = shop.stream.firstWhere((state) => !state.cart.isLoading);
+    shop.add(const CartFetchRequested());
+    await cartDone;
   }
 
   Widget _productSliver(BuildContext context, ProductState state) {
@@ -46,7 +44,7 @@ class HomeScreen extends StatelessWidget {
         child: _ErrorBox(
           message: error,
           onRetry: () =>
-              context.read<ProductBloc>().add(const ProductLoadRequested()),
+              context.read<ShopBloc>().add(const ProductLoadRequested()),
         ),
       );
     }
@@ -86,8 +84,9 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<ProductBloc, ProductState>(
-      builder: (context, state) {
+    return BlocBuilder<ShopBloc, ShopState>(
+      builder: (context, shop) {
+        final state = shop.product;
         return Scaffold(
           body: RefreshIndicator(
             onRefresh: () => _refresh(context),

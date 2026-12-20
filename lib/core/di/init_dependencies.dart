@@ -36,10 +36,8 @@ import 'package:grocery_app/features/shop/domain/usecases/get_products_usecase.d
 import 'package:grocery_app/features/shop/domain/usecases/place_order_usecase.dart';
 import 'package:grocery_app/features/shop/domain/usecases/remove_from_cart_usecase.dart';
 import 'package:grocery_app/features/shop/domain/usecases/set_cart_quantity_usecase.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/cart_bloc.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/cart_event.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/order_bloc.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/product_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_event.dart';
 
 /// The one box that holds every object the app shares.
 final serviceLocator = GetIt.instance;
@@ -60,7 +58,7 @@ void _initSessionCallbacks() {
   };
   onSessionExpired = () async {
     serviceLocator<AuthBloc>().add(const AuthLogoutRequested());
-    serviceLocator<CartBloc>().add(const CartResetRequested());
+    serviceLocator<ShopBloc>().add(const CartResetRequested());
     if (Get.key.currentState != null) {
       Get.offAll(() => const LoginScreen());
     }
@@ -132,22 +130,15 @@ void _initShop() {
     ..registerFactory(() => PlaceOrderUsecase(serviceLocator()))
     ..registerFactory(() => GetOrdersUsecase(serviceLocator()))
     ..registerFactory(() => GetOrderUsecase(serviceLocator()))
-    // Shop BLoCs. One object for all screens, like the old controllers.
-    ..registerLazySingleton<ProductBloc>(
-      () => ProductBloc(serviceLocator()),
-    )
-    ..registerLazySingleton<CartBloc>(
-      () => CartBloc(
+    // One shop BLoC for all screens.
+    ..registerLazySingleton<ShopBloc>(
+      () => ShopBloc(
+        getProducts: serviceLocator(),
         getCart: serviceLocator(),
         addItem: serviceLocator(),
         setQuantity: serviceLocator(),
         removeItem: serviceLocator(),
         clearCart: serviceLocator(),
-        storage: serviceLocator(),
-      ),
-    )
-    ..registerLazySingleton<OrderBloc>(
-      () => OrderBloc(
         placeOrder: serviceLocator(),
         getOrders: serviceLocator(),
         getOrder: serviceLocator(),

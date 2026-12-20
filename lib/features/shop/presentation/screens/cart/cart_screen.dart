@@ -3,12 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
 import 'package:grocery_app/core/common/widgets/appbar/appbar.dart';
 import 'package:grocery_app/features/shop/domain/entities/cart.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/cart_bloc.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/cart_event.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/cart_state.dart';
-import 'package:grocery_app/features/shop/screens/checkout/checkout_screen.dart';
-import 'package:grocery_app/features/shop/widgets/product_image.dart';
-import 'package:grocery_app/features/shop/widgets/quantity_stepper.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_event.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_state.dart';
+import 'package:grocery_app/features/shop/presentation/screens/checkout/checkout_screen.dart';
+import 'package:grocery_app/features/shop/presentation/widgets/product_image.dart';
+import 'package:grocery_app/features/shop/presentation/widgets/quantity_stepper.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:grocery_app/utils/helper/money.dart';
@@ -27,7 +27,7 @@ class _CartScreenState extends State<CartScreen> {
   @override
   void initState() {
     super.initState();
-    context.read<CartBloc>().add(const CartFetchRequested());
+    context.read<ShopBloc>().add(const CartFetchRequested());
   }
 
   void _showMessage(String message) {
@@ -39,7 +39,7 @@ class _CartScreenState extends State<CartScreen> {
   void _change(EAppCartItem item, int quantity) {
     final token = Object();
     _pendingToken = token;
-    context.read<CartBloc>().add(
+    context.read<ShopBloc>().add(
           CartQuantityChanged(
             productId: item.productId,
             quantity: quantity,
@@ -51,7 +51,7 @@ class _CartScreenState extends State<CartScreen> {
   void _remove(EAppCartItem item) {
     final token = Object();
     _pendingToken = token;
-    context.read<CartBloc>().add(
+    context.read<ShopBloc>().add(
           CartItemRemoved(productId: item.productId, token: token),
         );
   }
@@ -59,7 +59,7 @@ class _CartScreenState extends State<CartScreen> {
   void _clear() {
     final token = Object();
     _pendingToken = token;
-    context.read<CartBloc>().add(CartCleared(token: token));
+    context.read<ShopBloc>().add(CartCleared(token: token));
   }
 
   Widget _body(BuildContext context, CartState state) {
@@ -79,7 +79,7 @@ class _CartScreenState extends State<CartScreen> {
               const SizedBox(height: EAppSizes.md),
               OutlinedButton(
                 onPressed: () =>
-                    context.read<CartBloc>().add(const CartFetchRequested()),
+                    context.read<ShopBloc>().add(const CartFetchRequested()),
                 child: const Text('Try again'),
               ),
             ],
@@ -99,12 +99,10 @@ class _CartScreenState extends State<CartScreen> {
         final item = items[index];
         return _CartTile(
           item: item,
-          onMinus: item.quantity > 1
-              ? () => _change(item, item.quantity - 1)
-              : null,
-          onPlus: item.canIncrease
-              ? () => _change(item, item.quantity + 1)
-              : null,
+          onMinus:
+              item.quantity > 1 ? () => _change(item, item.quantity - 1) : null,
+          onPlus:
+              item.canIncrease ? () => _change(item, item.quantity + 1) : null,
           onRemove: () => _remove(item),
         );
       },
@@ -159,16 +157,17 @@ class _CartScreenState extends State<CartScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<CartBloc, CartState>(
+    return BlocConsumer<ShopBloc, ShopState>(
       listener: (context, state) {
-        final feedback = state.feedback;
+        final feedback = state.cart.feedback;
         if (feedback == null || feedback.token != _pendingToken) return;
         _pendingToken = null;
         if (!feedback.success) {
           _showMessage(feedback.message ?? 'Something went wrong.');
         }
       },
-      builder: (context, state) {
+      builder: (context, shopState) {
+        final state = shopState.cart;
         final cart = state.cart;
         return Scaffold(
           appBar: EAppBar(
@@ -184,8 +183,9 @@ class _CartScreenState extends State<CartScreen> {
             ],
           ),
           body: _body(context, state),
-          bottomNavigationBar:
-              cart == null || cart.isEmpty ? const SizedBox.shrink() : _bottomBar(context, cart),
+          bottomNavigationBar: cart == null || cart.isEmpty
+              ? const SizedBox.shrink()
+              : _bottomBar(context, cart),
         );
       },
     );

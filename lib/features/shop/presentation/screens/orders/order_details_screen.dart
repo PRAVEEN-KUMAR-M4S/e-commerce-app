@@ -6,10 +6,10 @@ import 'package:grocery_app/features/payment/presentation/bloc/payment_bloc.dart
 import 'package:grocery_app/features/payment/presentation/bloc/payment_event.dart';
 import 'package:grocery_app/features/payment/presentation/bloc/payment_state.dart';
 import 'package:grocery_app/features/shop/domain/entities/order.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/order_bloc.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/order_event.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/order_state.dart';
-import 'package:grocery_app/features/shop/widgets/order_status_chip.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_event.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_state.dart';
+import 'package:grocery_app/features/shop/presentation/widgets/order_status_chip.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:grocery_app/utils/helper/date_time.dart';
@@ -35,10 +35,11 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   late EAppOrder _order = widget.order;
 
   Future<void> _refresh() async {
-    final bloc = context.read<OrderBloc>();
+    final bloc = context.read<ShopBloc>();
     final done = bloc.stream.firstWhere(
       (state) =>
-          state.loadedOrder?.id == _order.id || state.errorMessage != null,
+          state.orders.loadedOrder?.id == _order.id ||
+          state.orders.errorMessage != null,
     );
     bloc.add(OrderLoadRequested(orderId: _order.id));
     await done;
@@ -58,9 +59,9 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
     return MultiBlocListener(
       listeners: [
-        BlocListener<OrderBloc, OrderState>(
+        BlocListener<ShopBloc, ShopState>(
           listener: (context, state) {
-            final fresh = state.loadedOrder;
+            final fresh = state.orders.loadedOrder;
             if (fresh != null && fresh.id == _order.id && mounted) {
               setState(() => _order = fresh);
             }
@@ -166,8 +167,8 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
               const SizedBox(height: EAppSizes.md),
               Text(
                 'Order id: ${_order.id}',
-                style:
-                    theme.textTheme.labelSmall?.apply(color: EAppColor.darkGrey),
+                style: theme.textTheme.labelSmall
+                    ?.apply(color: EAppColor.darkGrey),
               ),
               const SizedBox(height: EAppSizes.xl),
             ],

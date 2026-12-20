@@ -5,9 +5,9 @@ import 'package:grocery_app/core/common/widgets/appbar/appbar.dart';
 import 'package:grocery_app/core/common/widgets/product_cart/custom_cart_icon.dart';
 import 'package:grocery_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:grocery_app/features/auth/presentation/bloc/auth_state.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/cart_bloc.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/cart_state.dart';
-import 'package:grocery_app/features/shop/screens/cart/cart_screen.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_state.dart';
+import 'package:grocery_app/features/shop/presentation/screens/cart/cart_screen.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/text_string.dart';
 
@@ -21,8 +21,8 @@ class HomeAppBar extends StatelessWidget {
     return BlocBuilder<AuthBloc, AuthState>(
       builder: (context, state) {
         final name = state.user?.fullName?.trim();
-        return BlocBuilder<CartBloc, CartState>(
-          builder: (context, cartState) {
+        return BlocBuilder<ShopBloc, ShopState>(
+          builder: (context, shopState) {
             return EAppBar(
               title: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -49,7 +49,7 @@ class HomeAppBar extends StatelessWidget {
                 EAppCartCounterIcon(
                   onPressed: () => Get.to(() => const CartScreen()),
                   iconColor: EAppColor.white,
-                  count: cartState.itemCount,
+                  count: shopState.cart.itemCount,
                 )
               ],
             );

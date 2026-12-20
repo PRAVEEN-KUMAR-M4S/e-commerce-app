@@ -4,12 +4,12 @@ import 'package:get/get.dart';
 import 'package:grocery_app/core/common/widgets/appbar/appbar.dart';
 import 'package:grocery_app/core/common/widgets/product_cart/custom_cart_icon.dart';
 import 'package:grocery_app/features/shop/domain/entities/product.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/cart_bloc.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/cart_event.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/cart_state.dart';
-import 'package:grocery_app/features/shop/screens/cart/cart_screen.dart';
-import 'package:grocery_app/features/shop/widgets/product_image.dart';
-import 'package:grocery_app/features/shop/widgets/quantity_stepper.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_event.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_state.dart';
+import 'package:grocery_app/features/shop/presentation/screens/cart/cart_screen.dart';
+import 'package:grocery_app/features/shop/presentation/widgets/product_image.dart';
+import 'package:grocery_app/features/shop/presentation/widgets/quantity_stepper.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:grocery_app/utils/helper/helper_fun.dart';
@@ -36,7 +36,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   void _add() {
     final token = Object();
     _pendingToken = token;
-    context.read<CartBloc>().add(
+    context.read<ShopBloc>().add(
           CartItemAdded(
             productId: _product.id,
             quantity: _quantity,
@@ -49,9 +49,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return BlocListener<CartBloc, CartState>(
+    return BlocListener<ShopBloc, ShopState>(
       listener: (context, state) {
-        final feedback = state.feedback;
+        final feedback = state.cart.feedback;
         if (feedback == null || feedback.token != _pendingToken) return;
         _pendingToken = null;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -74,13 +74,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         appBar: EAppBar(
           showBackArrow: true,
           actions: [
-            BlocBuilder<CartBloc, CartState>(
+            BlocBuilder<ShopBloc, ShopState>(
               builder: (context, cartState) => EAppCartCounterIcon(
                 onPressed: () => Get.to(() => const CartScreen()),
                 iconColor: EAppHelperFun.isDarkMode(context)
                     ? EAppColor.white
                     : EAppColor.black,
-                count: cartState.itemCount,
+                count: cartState.cart.itemCount,
               ),
             ),
           ],

@@ -60,8 +60,7 @@ class ShopRepositoryImp implements ShopRepository {
     int quantity,
   ) {
     return _guard(
-      () async =>
-          (await _remote.setQuantity(productId, quantity)).toEntity(),
+      () async => (await _remote.setQuantity(productId, quantity)).toEntity(),
       fallback: 'Could not change the quantity.',
     );
   }

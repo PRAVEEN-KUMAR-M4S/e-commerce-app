@@ -5,9 +5,7 @@ import 'package:grocery_app/core/di/init_dependencies.dart';
 import 'package:grocery_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:grocery_app/features/auth/presentation/screens/login_screen.dart';
 import 'package:grocery_app/features/payment/presentation/bloc/payment_bloc.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/cart_bloc.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/order_bloc.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/product_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_bloc.dart';
 import 'package:grocery_app/navigation_menu.dart';
 import 'package:grocery_app/utils/theme/theme.dart';
 
@@ -21,9 +19,7 @@ class MyApp extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider<AuthBloc>.value(value: authBloc),
-        BlocProvider<ProductBloc>.value(value: serviceLocator<ProductBloc>()),
-        BlocProvider<CartBloc>.value(value: serviceLocator<CartBloc>()),
-        BlocProvider<OrderBloc>.value(value: serviceLocator<OrderBloc>()),
+        BlocProvider<ShopBloc>.value(value: serviceLocator<ShopBloc>()),
         BlocProvider<PaymentBloc>.value(value: serviceLocator<PaymentBloc>()),
       ],
       child: GetMaterialApp(

@@ -3,11 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
 import 'package:grocery_app/core/common/widgets/appbar/appbar.dart';
 import 'package:grocery_app/features/shop/domain/entities/order.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/order_bloc.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/order_event.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/order_state.dart';
-import 'package:grocery_app/features/shop/screens/orders/order_details_screen.dart';
-import 'package:grocery_app/features/shop/widgets/order_status_chip.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_event.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_state.dart';
+import 'package:grocery_app/features/shop/presentation/screens/orders/order_details_screen.dart';
+import 'package:grocery_app/features/shop/presentation/widgets/order_status_chip.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:grocery_app/utils/helper/date_time.dart';
@@ -25,12 +25,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
   @override
   void initState() {
     super.initState();
-    context.read<OrderBloc>().add(const OrdersLoadRequested());
+    context.read<ShopBloc>().add(const OrdersLoadRequested());
   }
 
   Future<void> _refresh(BuildContext context) async {
-    final bloc = context.read<OrderBloc>();
-    final done = bloc.stream.firstWhere((state) => !state.isLoading);
+    final bloc = context.read<ShopBloc>();
+    final done = bloc.stream.firstWhere((state) => !state.orders.isLoading);
     bloc.add(const OrdersLoadRequested());
     await done;
   }
@@ -39,8 +39,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: EAppBar(showBackArrow: true, title: const Text('My orders')),
-      body: BlocBuilder<OrderBloc, OrderState>(
-        builder: (context, state) {
+      body: BlocBuilder<ShopBloc, ShopState>(
+        builder: (context, shopState) {
+          final state = shopState.orders;
           if (state.isLoading && state.orders.isEmpty) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -57,7 +58,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     const SizedBox(height: EAppSizes.md),
                     OutlinedButton(
                       onPressed: () => context
-                          .read<OrderBloc>()
+                          .read<ShopBloc>()
                           .add(const OrdersLoadRequested()),
                       child: const Text('Try again'),
                     ),

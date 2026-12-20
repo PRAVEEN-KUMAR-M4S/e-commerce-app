@@ -9,7 +9,8 @@ import 'package:grocery_app/features/shop/domain/repository/order_repository.dar
 /// Joins the order API calls and the domain. It turns exceptions into Failures,
 /// so the domain and the UI never see `ServerException`.
 class OrderRepositoryImp implements OrderRepository {
-  OrderRepositoryImp({required OrderRemoteDataSource remote}) : _remote = remote;
+  OrderRepositoryImp({required OrderRemoteDataSource remote})
+      : _remote = remote;
 
   final OrderRemoteDataSource _remote;
 
@@ -30,8 +31,8 @@ class OrderRepositoryImp implements OrderRepository {
     int pageSize = 20,
   }) {
     return _guard(
-      () async => (await _remote.orders(page: page, pageSize: pageSize))
-          .toEntity(),
+      () async =>
+          (await _remote.orders(page: page, pageSize: pageSize)).toEntity(),
       fallback: 'Could not load your orders.',
     );
   }

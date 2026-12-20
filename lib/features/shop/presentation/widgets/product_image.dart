@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 
-import '../../../utils/constants/api_constants.dart';
-import '../../../utils/constants/color.dart';
+import '../../../../utils/constants/api_constants.dart';
+import '../../../../utils/constants/color.dart';
 
 /// Shows a product image. Falls back to an icon when the URL is empty or fails.
 class EAppProductImage extends StatelessWidget {

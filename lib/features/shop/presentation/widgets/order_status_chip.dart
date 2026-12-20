@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../utils/constants/color.dart';
+import '../../../../utils/constants/color.dart';
 
 /// Small colored label for an order status.
 class EAppOrderStatusChip extends StatelessWidget {

@@ -5,13 +5,10 @@ import 'package:get/get.dart';
 import 'package:grocery_app/core/common/widgets/appbar/appbar.dart';
 import 'package:grocery_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:grocery_app/features/shop/domain/entities/order.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/cart_bloc.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/cart_event.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/cart_state.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/order_bloc.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/order_event.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/order_state.dart';
-import 'package:grocery_app/features/shop/screens/orders/order_details_screen.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_event.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_state.dart';
+import 'package:grocery_app/features/shop/presentation/screens/orders/order_details_screen.dart';
 import 'package:grocery_app/navigation_menu.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
@@ -82,7 +79,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   void _placeOrder() {
     if (!_formKey.currentState!.validate()) return;
 
-    context.read<OrderBloc>().add(
+    context.read<ShopBloc>().add(
           OrderPlaceRequested(
             delivery: EAppDelivery(
               name: _name.text,
@@ -98,10 +95,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return BlocConsumer<OrderBloc, OrderState>(
+    return BlocConsumer<ShopBloc, ShopState>(
       listenWhen: (previous, current) =>
-          previous.isPlacing && !current.isPlacing,
-      listener: (context, state) {
+          previous.orders.isPlacing && !current.orders.isPlacing,
+      listener: (context, shopState) {
+        final state = shopState.orders;
         final order = state.placedOrder;
         if (order == null) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -113,12 +111,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         }
 
         // The server clears the cart when the order is placed.
-        context.read<CartBloc>().add(const CartFetchRequested());
+        context.read<ShopBloc>().add(const CartFetchRequested());
 
         Get.offAll(() => const NavigationMenu());
         Get.to(() => OrderDetailsScreen(order: order, justPlaced: true));
       },
-      builder: (context, state) {
+      builder: (context, shopState) {
+        final state = shopState.orders;
         return Scaffold(
           appBar: EAppBar(showBackArrow: true, title: const Text('Checkout')),
           body: Form(
@@ -193,9 +192,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: EAppSizes.sm),
-                  BlocBuilder<CartBloc, CartState>(
-                    builder: (context, cartState) {
-                      final cart = cartState.cart;
+                  BlocBuilder<ShopBloc, ShopState>(
+                    builder: (context, shopState) {
+                      final cart = shopState.cart.cart;
                       final itemCount = cart?.itemCount ?? 0;
                       final subtotal = cart?.subtotal ?? 0;
                       return Column(
@@ -244,9 +243,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           bottomNavigationBar: SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(EAppSizes.md),
-              child: BlocBuilder<CartBloc, CartState>(
-                builder: (context, cartState) {
-                  final total = cartState.cart?.subtotal ?? 0;
+              child: BlocBuilder<ShopBloc, ShopState>(
+                builder: (context, shopState) {
+                  final total = shopState.cart.cart?.subtotal ?? 0;
                   return ElevatedButton(
                     onPressed: state.isPlacing ? null : _placeOrder,
                     child: state.isPlacing

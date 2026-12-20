@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:grocery_app/core/di/init_dependencies.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/cart_bloc.dart';
-import 'package:grocery_app/features/shop/presentation/bloc/cart_event.dart';
-import 'package:grocery_app/features/shop/screens/home/home.dart';
-import 'package:grocery_app/features/shop/screens/profile/profile_screen.dart';
-import 'package:grocery_app/features/shop/screens/store/store_screen.dart';
-import 'package:grocery_app/features/shop/screens/wishlist/wishlist_screen.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/shop_event.dart';
+import 'package:grocery_app/features/shop/presentation/screens/home/home.dart';
+import 'package:grocery_app/features/shop/presentation/screens/profile/profile_screen.dart';
+import 'package:grocery_app/features/shop/presentation/screens/store/store_screen.dart';
+import 'package:grocery_app/features/shop/presentation/screens/wishlist/wishlist_screen.dart';
 
 import 'package:iconsax/iconsax.dart';
 
@@ -49,6 +49,6 @@ class NavigationMenuController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    serviceLocator<CartBloc>().add(const CartFetchRequested());
+    serviceLocator<ShopBloc>().add(const CartFetchRequested());
   }
 }

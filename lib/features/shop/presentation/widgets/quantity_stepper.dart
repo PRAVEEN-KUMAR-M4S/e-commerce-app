@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 
-import '../../../utils/constants/color.dart';
-import '../../../utils/constants/size.dart';
+import '../../../../utils/constants/color.dart';
+import '../../../../utils/constants/size.dart';
 
 /// A small minus / quantity / plus control.
 class EAppQuantityStepper extends StatelessWidget {
