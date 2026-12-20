@@ -1,20 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:grocery_app/app.dart';
 import 'package:grocery_app/core/di/init_dependencies.dart';
-import 'package:grocery_app/features/payment/controllers/payment_controller.dart';
-import 'package:grocery_app/features/shop/controller/cart_controller.dart';
-import 'package:grocery_app/features/shop/controller/order_controller.dart';
-import 'package:grocery_app/features/shop/controller/product_controller.dart';
+import 'package:grocery_app/core/storage/session_storage.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/product_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/product_event.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await GetStorage.init();
   initDependencies();
-  Get.put(ProductController(), permanent: true);
-  Get.put(CartController(), permanent: true);
-  Get.put(OrderController(), permanent: true);
-  Get.put(PaymentController(), permanent: true);
+  // Load the tokens before any screen or request reads them.
+  await serviceLocator<SessionStorage>().init();
+  serviceLocator<ProductBloc>().add(const ProductLoadRequested());
   runApp(const MyApp());
 }

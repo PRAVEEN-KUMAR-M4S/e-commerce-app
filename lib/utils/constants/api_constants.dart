@@ -7,11 +7,13 @@
 class EApiConstants {
   EApiConstants._();
 
-  static const String baseUrl = 'http://192.168.1.42:8000/api/v1';
+  static const String baseUrl =
+      'https://shield-attempts-advertising-tobacco.trycloudflare.com/api/v1';
 
   // Auth
   static const String signup = '$baseUrl/auth/signup';
   static const String login = '$baseUrl/auth/login';
+  static const String refresh = '$baseUrl/auth/refresh';
   static const String logout = '$baseUrl/auth/logout';
 
   // Products

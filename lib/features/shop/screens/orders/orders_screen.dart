@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
 import 'package:grocery_app/core/common/widgets/appbar/appbar.dart';
+import 'package:grocery_app/features/shop/domain/entities/order.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/order_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/order_event.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/order_state.dart';
+import 'package:grocery_app/features/shop/screens/orders/order_details_screen.dart';
+import 'package:grocery_app/features/shop/widgets/order_status_chip.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:grocery_app/utils/helper/date_time.dart';
 import 'package:grocery_app/utils/helper/money.dart';
 import 'package:iconsax/iconsax.dart';
-
-import '../../controller/order_controller.dart';
-import '../../models/order_model.dart';
-import '../../widgets/order_status_chip.dart';
-import 'order_details_screen.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -20,63 +22,72 @@ class OrdersScreen extends StatefulWidget {
 }
 
 class _OrdersScreenState extends State<OrdersScreen> {
-  final _controller = Get.find<OrderController>();
-
   @override
   void initState() {
     super.initState();
-    _controller.loadOrders();
+    context.read<OrderBloc>().add(const OrdersLoadRequested());
+  }
+
+  Future<void> _refresh(BuildContext context) async {
+    final bloc = context.read<OrderBloc>();
+    final done = bloc.stream.firstWhere((state) => !state.isLoading);
+    bloc.add(const OrdersLoadRequested());
+    await done;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: EAppBar(showBackArrow: true, title: const Text('My orders')),
-      body: Obx(() {
-        if (_controller.isLoading.value && _controller.orders.isEmpty) {
-          return const Center(child: CircularProgressIndicator());
-        }
+      body: BlocBuilder<OrderBloc, OrderState>(
+        builder: (context, state) {
+          if (state.isLoading && state.orders.isEmpty) {
+            return const Center(child: CircularProgressIndicator());
+          }
 
-        final error = _controller.errorMessage.value;
-        if (error != null && _controller.orders.isEmpty) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(EAppSizes.spaceBtSections),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(error, textAlign: TextAlign.center),
-                  const SizedBox(height: EAppSizes.md),
-                  OutlinedButton(
-                    onPressed: _controller.loadOrders,
-                    child: const Text('Try again'),
-                  ),
-                ],
+          final error = state.errorMessage;
+          if (error != null && state.orders.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(EAppSizes.spaceBtSections),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(error, textAlign: TextAlign.center),
+                    const SizedBox(height: EAppSizes.md),
+                    OutlinedButton(
+                      onPressed: () => context
+                          .read<OrderBloc>()
+                          .add(const OrdersLoadRequested()),
+                      child: const Text('Try again'),
+                    ),
+                  ],
+                ),
               ),
+            );
+          }
+
+          if (state.orders.isEmpty) {
+            return const _EmptyOrders();
+          }
+
+          return RefreshIndicator(
+            onRefresh: () => _refresh(context),
+            child: ListView.separated(
+              padding: const EdgeInsets.all(EAppSizes.defaultSpace),
+              itemCount: state.orders.length,
+              separatorBuilder: (_, __) => const SizedBox(height: EAppSizes.md),
+              itemBuilder: (_, index) {
+                final order = state.orders[index];
+                return _OrderTile(
+                  order: order,
+                  onTap: () => Get.to(() => OrderDetailsScreen(order: order)),
+                );
+              },
             ),
           );
-        }
-
-        if (_controller.orders.isEmpty) {
-          return const _EmptyOrders();
-        }
-
-        return RefreshIndicator(
-          onRefresh: _controller.loadOrders,
-          child: ListView.separated(
-            padding: const EdgeInsets.all(EAppSizes.defaultSpace),
-            itemCount: _controller.orders.length,
-            separatorBuilder: (_, __) => const SizedBox(height: EAppSizes.md),
-            itemBuilder: (_, index) {
-              final order = _controller.orders[index];
-              return _OrderTile(
-                order: order,
-                onTap: () => Get.to(() => OrderDetailsScreen(order: order)),
-              );
-            },
-          ),
-        );
-      }),
+        },
+      ),
     );
   }
 }

@@ -17,3 +17,30 @@ final class AuthSessionRefreshed extends AuthEvent {
 final class AuthLogoutRequested extends AuthEvent {
   const AuthLogoutRequested();
 }
+
+/// The user pressed "Sign in".
+final class AuthLogin extends AuthEvent {
+  final String email;
+  final String password;
+
+  const AuthLogin({required this.email, required this.password});
+
+  @override
+  List<Object?> get props => [email, password];
+}
+
+/// The user pressed "Create account".
+final class AuthSignup extends AuthEvent {
+  final String email;
+  final String password;
+  final String? fullName;
+
+  const AuthSignup({
+    required this.email,
+    required this.password,
+    this.fullName,
+  });
+
+  @override
+  List<Object?> get props => [email, password, fullName];
+}

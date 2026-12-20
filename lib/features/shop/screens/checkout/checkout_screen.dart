@@ -4,16 +4,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
 import 'package:grocery_app/core/common/widgets/appbar/appbar.dart';
 import 'package:grocery_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:grocery_app/features/shop/domain/entities/order.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/cart_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/cart_event.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/cart_state.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/order_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/order_event.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/order_state.dart';
+import 'package:grocery_app/features/shop/screens/orders/order_details_screen.dart';
 import 'package:grocery_app/navigation_menu.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:grocery_app/utils/helper/money.dart';
 import 'package:iconsax/iconsax.dart';
-
-import '../../controller/cart_controller.dart';
-import '../../controller/order_controller.dart';
-import '../../models/order_model.dart';
-import '../orders/order_details_screen.dart';
 
 /// Delivery form and "place order" action. Payment is added separately.
 class CheckoutScreen extends StatefulWidget {
@@ -25,8 +28,6 @@ class CheckoutScreen extends StatefulWidget {
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _orderController = Get.find<OrderController>();
-  final _cart = Get.find<CartController>();
 
   final _name = TextEditingController();
   final _phone = TextEditingController();
@@ -78,179 +79,190 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return null;
   }
 
-  Future<void> _placeOrder() async {
+  void _placeOrder() {
     if (!_formKey.currentState!.validate()) return;
 
-    final order = await _orderController.placeOrder(
-      EAppDelivery(
-        name: _name.text,
-        phone: _phone.text,
-        address: _address.text,
-        pincode: _pincode.text,
-      ),
-    );
-    if (!mounted) return;
-
-    if (order == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _orderController.errorMessage.value ?? 'Could not place the order.',
+    context.read<OrderBloc>().add(
+          OrderPlaceRequested(
+            delivery: EAppDelivery(
+              name: _name.text,
+              phone: _phone.text,
+              address: _address.text,
+              pincode: _pincode.text,
+            ),
           ),
-        ),
-      );
-      return;
-    }
-
-    // The server clears the cart when the order is placed.
-    await _cart.fetch();
-
-    Get.offAll(() => const NavigationMenu());
-    Get.to(() => OrderDetailsScreen(order: order, justPlaced: true));
+        );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: EAppBar(showBackArrow: true, title: const Text('Checkout')),
-      body: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(EAppSizes.defaultSpace),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Delivery details',
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: EAppSizes.md),
-              TextFormField(
-                controller: _name,
-                textInputAction: TextInputAction.next,
-                maxLength: 120,
-                decoration: const InputDecoration(
-                  labelText: 'Full name',
-                  prefixIcon: Icon(Iconsax.user),
-                  counterText: '',
-                ),
-                validator: (value) => _required(value, 'Enter your name'),
-              ),
-              const SizedBox(height: EAppSizes.spaceBtInputField),
-              TextFormField(
-                controller: _phone,
-                keyboardType: TextInputType.phone,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Phone',
-                  prefixIcon: Icon(Iconsax.call),
-                ),
-                validator: _validatePhone,
-              ),
-              const SizedBox(height: EAppSizes.spaceBtInputField),
-              TextFormField(
-                controller: _address,
-                keyboardType: TextInputType.streetAddress,
-                textInputAction: TextInputAction.next,
-                maxLines: 3,
-                maxLength: 500,
-                decoration: const InputDecoration(
-                  labelText: 'Address',
-                  prefixIcon: Icon(Iconsax.location),
-                  alignLabelWithHint: true,
-                  counterText: '',
-                ),
-                validator: _validateAddress,
-              ),
-              const SizedBox(height: EAppSizes.spaceBtInputField),
-              TextFormField(
-                controller: _pincode,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _placeOrder(),
-                maxLength: 6,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: 'Pincode',
-                  prefixIcon: Icon(Iconsax.code),
-                  counterText: '',
-                ),
-                validator: _validatePincode,
-              ),
-              const SizedBox(height: EAppSizes.spaceBtSections),
-              Text(
-                'Order summary',
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: EAppSizes.sm),
-              Obx(() {
-                final cart = _cart.cart.value;
-                final itemCount = cart?.itemCount ?? 0;
-                final subtotal = cart?.subtotal ?? 0;
-                return Column(
-                  children: [
-                    _SummaryRow(
-                      label: 'Items',
-                      value: '$itemCount',
-                    ),
-                    _SummaryRow(
-                      label: 'Subtotal',
-                      value: formatMoney(subtotal),
-                    ),
-                    const Divider(),
-                    _SummaryRow(
-                      label: 'Total',
-                      value: formatMoney(subtotal),
-                      bold: true,
-                    ),
-                  ],
-                );
-              }),
-              const SizedBox(height: EAppSizes.md),
-              Row(
+    return BlocConsumer<OrderBloc, OrderState>(
+      listenWhen: (previous, current) =>
+          previous.isPlacing && !current.isPlacing,
+      listener: (context, state) {
+        final order = state.placedOrder;
+        if (order == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.errorMessage ?? 'Could not place the order.'),
+            ),
+          );
+          return;
+        }
+
+        // The server clears the cart when the order is placed.
+        context.read<CartBloc>().add(const CartFetchRequested());
+
+        Get.offAll(() => const NavigationMenu());
+        Get.to(() => OrderDetailsScreen(order: order, justPlaced: true));
+      },
+      builder: (context, state) {
+        return Scaffold(
+          appBar: EAppBar(showBackArrow: true, title: const Text('Checkout')),
+          body: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(EAppSizes.defaultSpace),
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    Iconsax.info_circle,
-                    size: 16,
-                    color: EAppColor.darkGrey,
+                  Text(
+                    'Delivery details',
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(width: EAppSizes.sm),
-                  Expanded(
-                    child: Text(
-                      'You can pay after you place the order.',
-                      style: theme.textTheme.labelSmall
-                          ?.apply(color: EAppColor.darkGrey),
+                  const SizedBox(height: EAppSizes.md),
+                  TextFormField(
+                    controller: _name,
+                    textInputAction: TextInputAction.next,
+                    maxLength: 120,
+                    decoration: const InputDecoration(
+                      labelText: 'Full name',
+                      prefixIcon: Icon(Iconsax.user),
+                      counterText: '',
                     ),
+                    validator: (value) => _required(value, 'Enter your name'),
+                  ),
+                  const SizedBox(height: EAppSizes.spaceBtInputField),
+                  TextFormField(
+                    controller: _phone,
+                    keyboardType: TextInputType.phone,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      labelText: 'Phone',
+                      prefixIcon: Icon(Iconsax.call),
+                    ),
+                    validator: _validatePhone,
+                  ),
+                  const SizedBox(height: EAppSizes.spaceBtInputField),
+                  TextFormField(
+                    controller: _address,
+                    keyboardType: TextInputType.streetAddress,
+                    textInputAction: TextInputAction.next,
+                    maxLines: 3,
+                    maxLength: 500,
+                    decoration: const InputDecoration(
+                      labelText: 'Address',
+                      prefixIcon: Icon(Iconsax.location),
+                      alignLabelWithHint: true,
+                      counterText: '',
+                    ),
+                    validator: _validateAddress,
+                  ),
+                  const SizedBox(height: EAppSizes.spaceBtInputField),
+                  TextFormField(
+                    controller: _pincode,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _placeOrder(),
+                    maxLength: 6,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(
+                      labelText: 'Pincode',
+                      prefixIcon: Icon(Iconsax.code),
+                      counterText: '',
+                    ),
+                    validator: _validatePincode,
+                  ),
+                  const SizedBox(height: EAppSizes.spaceBtSections),
+                  Text(
+                    'Order summary',
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: EAppSizes.sm),
+                  BlocBuilder<CartBloc, CartState>(
+                    builder: (context, cartState) {
+                      final cart = cartState.cart;
+                      final itemCount = cart?.itemCount ?? 0;
+                      final subtotal = cart?.subtotal ?? 0;
+                      return Column(
+                        children: [
+                          _SummaryRow(
+                            label: 'Items',
+                            value: '$itemCount',
+                          ),
+                          _SummaryRow(
+                            label: 'Subtotal',
+                            value: formatMoney(subtotal),
+                          ),
+                          const Divider(),
+                          _SummaryRow(
+                            label: 'Total',
+                            value: formatMoney(subtotal),
+                            bold: true,
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: EAppSizes.md),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Iconsax.info_circle,
+                        size: 16,
+                        color: EAppColor.darkGrey,
+                      ),
+                      const SizedBox(width: EAppSizes.sm),
+                      Expanded(
+                        child: Text(
+                          'You can pay after you place the order.',
+                          style: theme.textTheme.labelSmall
+                              ?.apply(color: EAppColor.darkGrey),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(EAppSizes.md),
-          child: Obx(() {
-            final total = _cart.cart.value?.subtotal ?? 0;
-            return ElevatedButton(
-              onPressed: _orderController.isPlacing.value ? null : _placeOrder,
-              child: _orderController.isPlacing.value
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text('Place order · ${formatMoney(total)}'),
-            );
-          }),
-        ),
-      ),
+          bottomNavigationBar: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(EAppSizes.md),
+              child: BlocBuilder<CartBloc, CartState>(
+                builder: (context, cartState) {
+                  final total = cartState.cart?.subtotal ?? 0;
+                  return ElevatedButton(
+                    onPressed: state.isPlacing ? null : _placeOrder,
+                    child: state.isPlacing
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text('Place order · ${formatMoney(total)}'),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

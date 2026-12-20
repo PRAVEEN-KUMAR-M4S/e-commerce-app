@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
 import 'package:grocery_app/core/common/widgets/appbar/appbar.dart';
+import 'package:grocery_app/features/shop/domain/entities/cart.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/cart_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/cart_event.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/cart_state.dart';
+import 'package:grocery_app/features/shop/screens/checkout/checkout_screen.dart';
+import 'package:grocery_app/features/shop/widgets/product_image.dart';
+import 'package:grocery_app/features/shop/widgets/quantity_stepper.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:grocery_app/utils/helper/money.dart';
 import 'package:iconsax/iconsax.dart';
-
-import '../../controller/cart_controller.dart';
-import '../../models/cart_model.dart';
-import '../../widgets/product_image.dart';
-import '../../widgets/quantity_stepper.dart';
-import '../checkout/checkout_screen.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -20,12 +22,12 @@ class CartScreen extends StatefulWidget {
 }
 
 class _CartScreenState extends State<CartScreen> {
-  final _cart = Get.find<CartController>();
+  Object? _pendingToken;
 
   @override
   void initState() {
     super.initState();
-    _cart.fetch();
+    context.read<CartBloc>().add(const CartFetchRequested());
   }
 
   void _showMessage(String message) {
@@ -34,137 +36,158 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
-  Future<void> _change(EAppCartItem item, int quantity) async {
-    final ok = await _cart.setQuantity(item.productId, quantity);
-    if (!ok && mounted) {
-      _showMessage(_cart.errorMessage.value ?? 'Could not change quantity.');
-    }
+  void _change(EAppCartItem item, int quantity) {
+    final token = Object();
+    _pendingToken = token;
+    context.read<CartBloc>().add(
+          CartQuantityChanged(
+            productId: item.productId,
+            quantity: quantity,
+            token: token,
+          ),
+        );
   }
 
-  Future<void> _remove(EAppCartItem item) async {
-    final ok = await _cart.remove(item.productId);
-    if (!ok && mounted) {
-      _showMessage(_cart.errorMessage.value ?? 'Could not remove the item.');
-    }
+  void _remove(EAppCartItem item) {
+    final token = Object();
+    _pendingToken = token;
+    context.read<CartBloc>().add(
+          CartItemRemoved(productId: item.productId, token: token),
+        );
   }
 
-  Future<void> _clear() async {
-    await _cart.clear();
-    final error = _cart.errorMessage.value;
-    if (error != null && mounted) _showMessage(error);
+  void _clear() {
+    final token = Object();
+    _pendingToken = token;
+    context.read<CartBloc>().add(CartCleared(token: token));
+  }
+
+  Widget _body(BuildContext context, CartState state) {
+    if (state.isLoading && state.cart == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    final error = state.errorMessage;
+    if (error != null && state.cart == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(EAppSizes.spaceBtSections),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(error, textAlign: TextAlign.center),
+              const SizedBox(height: EAppSizes.md),
+              OutlinedButton(
+                onPressed: () =>
+                    context.read<CartBloc>().add(const CartFetchRequested()),
+                child: const Text('Try again'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (state.isEmpty) return const _EmptyCart();
+
+    final items = state.cart!.items;
+    return ListView.separated(
+      padding: const EdgeInsets.all(EAppSizes.defaultSpace),
+      itemCount: items.length,
+      separatorBuilder: (_, __) => const SizedBox(height: EAppSizes.md),
+      itemBuilder: (_, index) {
+        final item = items[index];
+        return _CartTile(
+          item: item,
+          onMinus: item.quantity > 1
+              ? () => _change(item, item.quantity - 1)
+              : null,
+          onPlus: item.canIncrease
+              ? () => _change(item, item.quantity + 1)
+              : null,
+          onRemove: () => _remove(item),
+        );
+      },
+    );
+  }
+
+  Widget _bottomBar(BuildContext context, EAppCart cart) {
+    return SafeArea(
+      child: Container(
+        padding: const EdgeInsets.all(EAppSizes.md),
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: EAppColor.borderSecondary)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'Subtotal',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const Spacer(),
+                Text(
+                  formatMoney(cart.subtotal),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: EAppColor.primary,
+                      ),
+                ),
+              ],
+            ),
+            Text(
+              'Prices come from the server. Delivery is added at checkout.',
+              style: Theme.of(context).textTheme.labelSmall?.apply(
+                    color: EAppColor.darkGrey,
+                  ),
+            ),
+            const SizedBox(height: EAppSizes.sm),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => Get.to(() => const CheckoutScreen()),
+                child: const Text('Checkout'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: EAppBar(
-        showBackArrow: true,
-        title: const Text('My cart'),
-        actions: [
-          Obx(() => _cart.isEmpty
-              ? const SizedBox.shrink()
-              : IconButton(
+    return BlocConsumer<CartBloc, CartState>(
+      listener: (context, state) {
+        final feedback = state.feedback;
+        if (feedback == null || feedback.token != _pendingToken) return;
+        _pendingToken = null;
+        if (!feedback.success) {
+          _showMessage(feedback.message ?? 'Something went wrong.');
+        }
+      },
+      builder: (context, state) {
+        final cart = state.cart;
+        return Scaffold(
+          appBar: EAppBar(
+            showBackArrow: true,
+            title: const Text('My cart'),
+            actions: [
+              if (!state.isEmpty)
+                IconButton(
                   onPressed: _clear,
                   tooltip: 'Empty cart',
                   icon: const Icon(Iconsax.trash),
-                )),
-        ],
-      ),
-      body: Obx(() {
-        if (_cart.isLoading.value && _cart.cart.value == null) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
-        final error = _cart.errorMessage.value;
-        if (error != null && _cart.cart.value == null) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(EAppSizes.spaceBtSections),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(error, textAlign: TextAlign.center),
-                  const SizedBox(height: EAppSizes.md),
-                  OutlinedButton(
-                    onPressed: _cart.fetch,
-                    child: const Text('Try again'),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }
-
-        if (_cart.isEmpty) return const _EmptyCart();
-
-        final items = _cart.cart.value!.items;
-        return ListView.separated(
-          padding: const EdgeInsets.all(EAppSizes.defaultSpace),
-          itemCount: items.length,
-          separatorBuilder: (_, __) => const SizedBox(height: EAppSizes.md),
-          itemBuilder: (_, index) {
-            final item = items[index];
-            return _CartTile(
-              item: item,
-              onMinus: item.quantity > 1
-                  ? () => _change(item, item.quantity - 1)
-                  : null,
-              onPlus: item.canIncrease
-                  ? () => _change(item, item.quantity + 1)
-                  : null,
-              onRemove: () => _remove(item),
-            );
-          },
-        );
-      }),
-      bottomNavigationBar: Obx(() {
-        final cart = _cart.cart.value;
-        if (cart == null || cart.isEmpty) return const SizedBox.shrink();
-
-        return SafeArea(
-          child: Container(
-            padding: const EdgeInsets.all(EAppSizes.md),
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: EAppColor.borderSecondary)),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      'Subtotal',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const Spacer(),
-                    Text(
-                      formatMoney(cart.subtotal),
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: EAppColor.primary,
-                          ),
-                    ),
-                  ],
                 ),
-                Text(
-                  'Prices come from the server. Delivery is added at checkout.',
-                  style: Theme.of(context).textTheme.labelSmall?.apply(
-                        color: EAppColor.darkGrey,
-                      ),
-                ),
-                const SizedBox(height: EAppSizes.sm),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => Get.to(() => const CheckoutScreen()),
-                    child: const Text('Checkout'),
-                  ),
-                ),
-              ],
-            ),
+            ],
           ),
+          body: _body(context, state),
+          bottomNavigationBar:
+              cart == null || cart.isEmpty ? const SizedBox.shrink() : _bottomBar(context, cart),
         );
-      }),
+      },
     );
   }
 }

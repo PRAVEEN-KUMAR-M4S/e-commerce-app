@@ -6,11 +6,12 @@ import 'package:grocery_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:grocery_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:grocery_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:grocery_app/features/auth/presentation/screens/login_screen.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/cart_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/cart_event.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:iconsax/iconsax.dart';
 
-import '../../controller/cart_controller.dart';
 import '../orders/orders_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -21,8 +22,8 @@ class ProfileScreen extends StatelessWidget {
     final theme = Theme.of(context);
     return BlocConsumer<AuthBloc, AuthState>(
       listener: (context, state) {
-        if (!state.isLoggedIn) {
-          Get.find<CartController>().reset();
+        if (state.status == AuthStatus.unauthenticated) {
+          context.read<CartBloc>().add(const CartResetRequested());
           Get.offAll(() => const LoginScreen());
         }
       },

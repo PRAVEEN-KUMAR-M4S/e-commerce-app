@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:grocery_app/core/common/widgets/appbar/appbar.dart';
+import 'package:grocery_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:grocery_app/features/payment/presentation/bloc/payment_bloc.dart';
+import 'package:grocery_app/features/payment/presentation/bloc/payment_event.dart';
+import 'package:grocery_app/features/payment/presentation/bloc/payment_state.dart';
+import 'package:grocery_app/features/shop/domain/entities/order.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/order_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/order_event.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/order_state.dart';
+import 'package:grocery_app/features/shop/widgets/order_status_chip.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:grocery_app/utils/helper/date_time.dart';
 import 'package:grocery_app/utils/helper/money.dart';
 import 'package:iconsax/iconsax.dart';
-
-import '../../../payment/controllers/payment_controller.dart';
-import '../../controller/order_controller.dart';
-import '../../models/order_model.dart';
-import '../../widgets/order_status_chip.dart';
 
 /// One order: items, delivery address, total and the payment step.
 class OrderDetailsScreen extends StatefulWidget {
@@ -29,32 +33,15 @@ class OrderDetailsScreen extends StatefulWidget {
 
 class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   late EAppOrder _order = widget.order;
-  final _orderController = Get.find<OrderController>();
-  final _payment = Get.find<PaymentController>();
-  Worker? _outcomeWorker;
-
-  @override
-  void initState() {
-    super.initState();
-    // The payment ends later, in a Razorpay callback. Listen for the result.
-    _outcomeWorker = ever<EAppPaymentOutcome?>(_payment.outcome, (value) async {
-      if (value == null || value.orderId != _order.id) return;
-      if (value.paid) await _refresh();
-      _showMessage(value.message);
-    });
-  }
-
-  @override
-  void dispose() {
-    _outcomeWorker?.dispose();
-    super.dispose();
-  }
 
   Future<void> _refresh() async {
-    final fresh = await _orderController.loadOrder(_order.id);
-    if (fresh != null && mounted) {
-      setState(() => _order = fresh);
-    }
+    final bloc = context.read<OrderBloc>();
+    final done = bloc.stream.firstWhere(
+      (state) =>
+          state.loadedOrder?.id == _order.id || state.errorMessage != null,
+    );
+    bloc.add(OrderLoadRequested(orderId: _order.id));
+    await done;
   }
 
   void _showMessage(String message) {
@@ -69,102 +56,122 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     final theme = Theme.of(context);
     final shortId = _order.id.split('-').first.toUpperCase();
 
-    return Scaffold(
-      appBar: EAppBar(
-        showBackArrow: true,
-        title: Text('Order #$shortId'),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _refresh,
-        child: ListView(
-          padding: const EdgeInsets.all(EAppSizes.defaultSpace),
-          children: [
-            if (widget.justPlaced) ...[
-              _PlacedBanner(status: _order.status),
-              const SizedBox(height: EAppSizes.md),
-            ],
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    formatOrderDate(_order.createdAt),
-                    style: theme.textTheme.labelMedium
-                        ?.apply(color: EAppColor.darkGrey),
-                  ),
-                ),
-                EAppOrderStatusChip(status: _order.status),
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<OrderBloc, OrderState>(
+          listener: (context, state) {
+            final fresh = state.loadedOrder;
+            if (fresh != null && fresh.id == _order.id && mounted) {
+              setState(() => _order = fresh);
+            }
+          },
+        ),
+        // The payment ends later, in a Razorpay callback. Listen for the result.
+        BlocListener<PaymentBloc, PaymentState>(
+          listenWhen: (previous, current) =>
+              current.outcome != null && current.outcome != previous.outcome,
+          listener: (context, state) async {
+            final value = state.outcome;
+            if (value == null || value.orderId != _order.id) return;
+            if (value.paid) await _refresh();
+            _showMessage(value.message);
+          },
+        ),
+      ],
+      child: Scaffold(
+        appBar: EAppBar(
+          showBackArrow: true,
+          title: Text('Order #$shortId'),
+        ),
+        body: RefreshIndicator(
+          onRefresh: _refresh,
+          child: ListView(
+            padding: const EdgeInsets.all(EAppSizes.defaultSpace),
+            children: [
+              if (widget.justPlaced) ...[
+                _PlacedBanner(status: _order.status),
+                const SizedBox(height: EAppSizes.md),
               ],
-            ),
-            const SizedBox(height: EAppSizes.md),
-            _Section(
-              title: 'Items',
-              child: Column(
+              Row(
                 children: [
-                  for (var i = 0; i < _order.items.length; i++) ...[
-                    if (i > 0) const Divider(),
-                    _ItemRow(item: _order.items[i]),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: EAppSizes.md),
-            _Section(
-              title: 'Total',
-              child: Row(
-                children: [
-                  Text('Order total', style: theme.textTheme.titleMedium),
-                  const Spacer(),
-                  Text(
-                    formatMoney(_order.total),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: EAppColor.primary,
+                  Expanded(
+                    child: Text(
+                      formatOrderDate(_order.createdAt),
+                      style: theme.textTheme.labelMedium
+                          ?.apply(color: EAppColor.darkGrey),
                     ),
                   ),
+                  EAppOrderStatusChip(status: _order.status),
                 ],
               ),
-            ),
-            const SizedBox(height: EAppSizes.md),
-            _Section(
-              title: 'Delivery address',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _order.delivery.name,
-                    style: theme.textTheme.bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _order.delivery.phone,
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${_order.delivery.address}, ${_order.delivery.pincode}',
-                    style: theme.textTheme.bodyMedium
-                        ?.apply(color: EAppColor.textSecondary),
-                  ),
-                ],
+              const SizedBox(height: EAppSizes.md),
+              _Section(
+                title: 'Items',
+                child: Column(
+                  children: [
+                    for (var i = 0; i < _order.items.length; i++) ...[
+                      if (i > 0) const Divider(),
+                      _ItemRow(item: _order.items[i]),
+                    ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: EAppSizes.md),
-            _Section(
-              title: 'Payment',
-              child: _PaymentBlock(
-                order: _order,
-                payment: _payment,
+              const SizedBox(height: EAppSizes.md),
+              _Section(
+                title: 'Total',
+                child: Row(
+                  children: [
+                    Text('Order total', style: theme.textTheme.titleMedium),
+                    const Spacer(),
+                    Text(
+                      formatMoney(_order.total),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: EAppColor.primary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: EAppSizes.md),
-            Text(
-              'Order id: ${_order.id}',
-              style:
-                  theme.textTheme.labelSmall?.apply(color: EAppColor.darkGrey),
-            ),
-            const SizedBox(height: EAppSizes.xl),
-          ],
+              const SizedBox(height: EAppSizes.md),
+              _Section(
+                title: 'Delivery address',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _order.delivery.name,
+                      style: theme.textTheme.bodyMedium
+                          ?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _order.delivery.phone,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${_order.delivery.address}, ${_order.delivery.pincode}',
+                      style: theme.textTheme.bodyMedium
+                          ?.apply(color: EAppColor.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: EAppSizes.md),
+              _Section(
+                title: 'Payment',
+                child: _PaymentBlock(order: _order),
+              ),
+              const SizedBox(height: EAppSizes.md),
+              Text(
+                'Order id: ${_order.id}',
+                style:
+                    theme.textTheme.labelSmall?.apply(color: EAppColor.darkGrey),
+              ),
+              const SizedBox(height: EAppSizes.xl),
+            ],
+          ),
         ),
       ),
     );
@@ -255,12 +262,11 @@ class _ItemRow extends StatelessWidget {
   }
 }
 
-/// The Pay button, or the paid note. Watches [PaymentController.isBusy].
+/// The Pay button, or the paid note. Watches [PaymentBloc] for the busy flag.
 class _PaymentBlock extends StatelessWidget {
-  const _PaymentBlock({required this.order, required this.payment});
+  const _PaymentBlock({required this.order});
 
   final EAppOrder order;
-  final PaymentController payment;
 
   @override
   Widget build(BuildContext context) {
@@ -284,24 +290,33 @@ class _PaymentBlock extends StatelessWidget {
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: EAppSizes.md),
-        Obx(() {
-          final busy = payment.isBusy.value;
-          return SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: busy ? null : () => payment.pay(order),
-              child: busy
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text('Pay ${formatMoney(order.total)}'),
-            ),
-          );
-        }),
+        BlocBuilder<PaymentBloc, PaymentState>(
+          builder: (context, state) {
+            final busy = state.isBusy;
+            return SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: busy ? null : () => _pay(context),
+                child: busy
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text('Pay ${formatMoney(order.total)}'),
+              ),
+            );
+          },
+        ),
       ],
     );
+  }
+
+  void _pay(BuildContext context) {
+    final email = context.read<AuthBloc>().state.user?.email;
+    context.read<PaymentBloc>().add(
+          PaymentPayRequested(order: order, email: email),
+        );
   }
 }
 

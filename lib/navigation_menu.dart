@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:grocery_app/features/shop/controller/cart_controller.dart';
+import 'package:grocery_app/core/di/init_dependencies.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/cart_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/cart_event.dart';
 import 'package:grocery_app/features/shop/screens/home/home.dart';
 import 'package:grocery_app/features/shop/screens/profile/profile_screen.dart';
 import 'package:grocery_app/features/shop/screens/store/store_screen.dart';
@@ -47,6 +49,6 @@ class NavigationMenuController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    Get.find<CartController>().fetch();
+    serviceLocator<CartBloc>().add(const CartFetchRequested());
   }
 }

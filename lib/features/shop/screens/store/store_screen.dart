@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
 import 'package:grocery_app/core/common/widgets/appbar/appbar.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/product_bloc.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/product_event.dart';
+import 'package:grocery_app/features/shop/presentation/bloc/product_state.dart';
+import 'package:grocery_app/features/shop/screens/product_details/product_details_screen.dart';
+import 'package:grocery_app/features/shop/widgets/product_card.dart';
 import 'package:grocery_app/utils/constants/color.dart';
 import 'package:grocery_app/utils/constants/size.dart';
 import 'package:iconsax/iconsax.dart';
-
-import '../../controller/product_controller.dart';
-import '../../widgets/product_card.dart';
-import '../product_details/product_details_screen.dart';
 
 /// All products, with search, category filter and sort.
 class StoreScreen extends StatefulWidget {
@@ -22,7 +24,6 @@ class StoreScreen extends StatefulWidget {
 
 class _StoreScreenState extends State<StoreScreen> {
   final _search = TextEditingController();
-  final _controller = Get.find<ProductController>();
 
   static const _sorts = {
     'newest': 'Newest',
@@ -34,8 +35,9 @@ class _StoreScreenState extends State<StoreScreen> {
   @override
   void initState() {
     super.initState();
-    _controller.setQuery('');
-    _controller.setCategory(widget.initialCategory);
+    final bloc = context.read<ProductBloc>();
+    bloc.add(const ProductQueryChanged(''));
+    bloc.add(ProductCategoryChanged(widget.initialCategory));
   }
 
   @override
@@ -44,158 +46,165 @@ class _StoreScreenState extends State<StoreScreen> {
     super.dispose();
   }
 
+  Widget _body(BuildContext context, ProductState state) {
+    if (state.isLoading && state.products.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    final error = state.errorMessage;
+    if (error != null && state.products.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(EAppSizes.spaceBtSections),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(error, textAlign: TextAlign.center),
+              const SizedBox(height: EAppSizes.md),
+              OutlinedButton(
+                onPressed: () =>
+                    context.read<ProductBloc>().add(const ProductLoadRequested()),
+                child: const Text('Try again'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final items = state.filtered;
+    if (items.isEmpty) {
+      return const Center(child: Text('No products found.'));
+    }
+
+    return GridView.builder(
+      padding: const EdgeInsets.fromLTRB(
+        EAppSizes.defaultSpace,
+        EAppSizes.sm,
+        EAppSizes.defaultSpace,
+        EAppSizes.xl,
+      ),
+      itemCount: items.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: EAppSizes.spaceBtItems,
+        mainAxisSpacing: EAppSizes.spaceBtItems,
+        childAspectRatio: 0.68,
+      ),
+      itemBuilder: (_, index) {
+        final product = items[index];
+        return EAppProductCard(
+          product: product,
+          onTap: () => Get.to(() => ProductDetailsScreen(product: product)),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: EAppBar(
-        showBackArrow: widget.showBack,
-        title: const Text('Store'),
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: EAppSizes.defaultSpace,
-            ),
-            child: TextField(
-              controller: _search,
-              onChanged: _controller.setQuery,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'Search products',
-                prefixIcon: const Icon(Iconsax.search_normal),
-                suffixIcon: IconButton(
-                  onPressed: () {
-                    _search.clear();
-                    _controller.setQuery('');
-                  },
-                  icon: const Icon(Iconsax.close_circle),
-                ),
-              ),
-            ),
+    return BlocBuilder<ProductBloc, ProductState>(
+      builder: (context, state) {
+        final categories = state.categories;
+        return Scaffold(
+          appBar: EAppBar(
+            showBackArrow: widget.showBack,
+            title: const Text('Store'),
           ),
-          const SizedBox(height: EAppSizes.md),
-          SizedBox(
-            height: 40,
-            child: Obx(() {
-              final categories = _controller.categories;
-              return ListView.separated(
-                scrollDirection: Axis.horizontal,
+          body: Column(
+            children: [
+              Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: EAppSizes.defaultSpace,
                 ),
-                itemCount: categories.length + 1,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(width: EAppSizes.sm),
-                itemBuilder: (_, index) {
-                  final isAll = index == 0;
-                  final category = isAll ? null : categories[index - 1];
-                  final selected = _controller.category.value == category;
-                  return ChoiceChip(
-                    label: Text(isAll ? 'All' : category!),
-                    selected: selected,
-                    onSelected: (_) => _controller.setCategory(category),
-                  );
-                },
-              );
-            }),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: EAppSizes.defaultSpace,
-              vertical: EAppSizes.sm,
-            ),
-            child: Obx(() {
-              final count = _controller.filtered.length;
-              return Row(
-                children: [
-                  Text(
-                    '$count products',
-                    style: Theme.of(context).textTheme.labelMedium?.apply(
-                          color: EAppColor.darkGrey,
-                        ),
-                  ),
-                  const Spacer(),
-                  PopupMenuButton<String>(
-                    initialValue: _controller.sort.value,
-                    onSelected: _controller.setSort,
-                    itemBuilder: (_) => [
-                      for (final entry in _sorts.entries)
-                        PopupMenuItem(
-                          value: entry.key,
-                          child: Text(entry.value),
-                        ),
-                    ],
-                    child: Row(
-                      children: [
-                        Text(_sorts[_controller.sort.value] ?? 'Newest'),
-                        const SizedBox(width: EAppSizes.xs),
-                        const Icon(Iconsax.sort, size: 16),
-                      ],
+                child: TextField(
+                  controller: _search,
+                  onChanged: (value) => context
+                      .read<ProductBloc>()
+                      .add(ProductQueryChanged(value)),
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: 'Search products',
+                    prefixIcon: const Icon(Iconsax.search_normal),
+                    suffixIcon: IconButton(
+                      onPressed: () {
+                        _search.clear();
+                        context
+                            .read<ProductBloc>()
+                            .add(const ProductQueryChanged(''));
+                      },
+                      icon: const Icon(Iconsax.close_circle),
                     ),
                   ),
-                ],
-              );
-            }),
-          ),
-          Expanded(
-            child: Obx(() {
-              if (_controller.isLoading.value && _controller.products.isEmpty) {
-                return const Center(child: CircularProgressIndicator());
-              }
-
-              final error = _controller.errorMessage.value;
-              if (error != null && _controller.products.isEmpty) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(EAppSizes.spaceBtSections),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(error, textAlign: TextAlign.center),
-                        const SizedBox(height: EAppSizes.md),
-                        OutlinedButton(
-                          onPressed: _controller.load,
-                          child: const Text('Try again'),
-                        ),
-                      ],
-                    ),
+                ),
+              ),
+              const SizedBox(height: EAppSizes.md),
+              SizedBox(
+                height: 40,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: EAppSizes.defaultSpace,
                   ),
-                );
-              }
-
-              final items = _controller.filtered;
-              if (items.isEmpty) {
-                return const Center(child: Text('No products found.'));
-              }
-
-              return GridView.builder(
-                padding: const EdgeInsets.fromLTRB(
-                  EAppSizes.defaultSpace,
-                  EAppSizes.sm,
-                  EAppSizes.defaultSpace,
-                  EAppSizes.xl,
+                  itemCount: categories.length + 1,
+                  separatorBuilder: (_, __) =>
+                      const SizedBox(width: EAppSizes.sm),
+                  itemBuilder: (_, index) {
+                    final isAll = index == 0;
+                    final category = isAll ? null : categories[index - 1];
+                    final selected = state.category == category;
+                    return ChoiceChip(
+                      label: Text(isAll ? 'All' : category!),
+                      selected: selected,
+                      onSelected: (_) => context
+                          .read<ProductBloc>()
+                          .add(ProductCategoryChanged(category)),
+                    );
+                  },
                 ),
-                itemCount: items.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: EAppSizes.spaceBtItems,
-                  mainAxisSpacing: EAppSizes.spaceBtItems,
-                  childAspectRatio: 0.68,
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: EAppSizes.defaultSpace,
+                  vertical: EAppSizes.sm,
                 ),
-                itemBuilder: (_, index) {
-                  final product = items[index];
-                  return EAppProductCard(
-                    product: product,
-                    onTap: () =>
-                        Get.to(() => ProductDetailsScreen(product: product)),
-                  );
-                },
-              );
-            }),
+                child: Row(
+                  children: [
+                    Text(
+                      '${state.filtered.length} products',
+                      style: Theme.of(context).textTheme.labelMedium?.apply(
+                            color: EAppColor.darkGrey,
+                          ),
+                    ),
+                    const Spacer(),
+                    PopupMenuButton<String>(
+                      initialValue: state.sort,
+                      onSelected: (value) => context
+                          .read<ProductBloc>()
+                          .add(ProductSortChanged(value)),
+                      itemBuilder: (_) => [
+                        for (final entry in _sorts.entries)
+                          PopupMenuItem(
+                            value: entry.key,
+                            child: Text(entry.value),
+                          ),
+                      ],
+                      child: Row(
+                        children: [
+                          Text(_sorts[state.sort] ?? 'Newest'),
+                          const SizedBox(width: EAppSizes.xs),
+                          const Icon(Iconsax.sort, size: 16),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(child: _body(context, state)),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

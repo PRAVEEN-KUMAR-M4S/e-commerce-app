@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 
+import '../../../utils/constants/api_constants.dart';
 import '../../../utils/constants/color.dart';
 
 /// Shows a product image. Falls back to an icon when the URL is empty or fails.
@@ -22,10 +23,16 @@ class EAppProductImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = (url == null || url!.trim().isEmpty)
+    final raw = url?.trim() ?? '';
+    // A path like /api/v1/products/<id>/image belongs to the backend.
+    // A full URL, such as a placeholder site, stays as it is.
+    final resolved = raw.isEmpty
+        ? null
+        : Uri.parse(EApiConstants.baseUrl).resolve(raw).toString();
+    final image = resolved == null
         ? _placeholder()
         : Image.network(
-            url!,
+            resolved,
             width: width,
             height: height,
             fit: fit,

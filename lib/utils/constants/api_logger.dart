@@ -1,13 +1,30 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 class ApiLogger {
+  static const Set<String> _sensitiveKeys = {
+    'password',
+    'current_password',
+    'new_password',
+    'refresh_token',
+    'access_token',
+    'token',
+    'secret',
+    'jwt_secret',
+    'razorpay_key_secret',
+    'razorpay_signature',
+  };
+
   static void request({
     required String method,
     required String url,
     required Map<String, String> headers,
     Map<String, dynamic>? body,
   }) {
-    print('''
+    if (!kDebugMode) return;
+
+    debugPrint('''
 ════════════════════════════════════════
 🚀 API REQUEST
 ════════════════════════════════════════
@@ -30,7 +47,9 @@ ${body != null ? 'Body:\n${_formatBody(body)}' : ''}
     required String responseBody,
     required Duration duration,
   }) {
-    print('''
+    if (!kDebugMode) return;
+
+    debugPrint('''
 ════════════════════════════════════════
 📥 API RESPONSE
 ════════════════════════════════════════
@@ -53,7 +72,9 @@ ${_prettyJson(responseBody)}
     required StackTrace stackTrace,
     required Duration duration,
   }) {
-    print('''
+    if (!kDebugMode) return;
+
+    debugPrint('''
 ════════════════════════════════════════
 ❌ API ERROR
 ════════════════════════════════════════
@@ -82,33 +103,25 @@ $stackTrace
   }
 
   static String _formatBody(Map<String, dynamic> body) {
-    final safeBody = Map<String, dynamic>.from(body);
+    return const JsonEncoder.withIndent('  ').convert(_mask(body));
+  }
 
-    const sensitiveKeys = {
-      'password',
-      'refresh_token',
-      'access_token',
-      'token',
-      'secret',
-      'jwt_secret',
-      'razorpay_key_secret',
-    };
-
-    void mask(Map<String, dynamic> data) {
-      for (final key in data.keys.toList()) {
-        final value = data[key];
-
-        if (sensitiveKeys.contains(key.toLowerCase())) {
-          data[key] = '***MASKED***';
-        } else if (value is Map<String, dynamic>) {
-          mask(value);
-        }
-      }
+  /// Copies the value and hides sensitive keys at every level.
+  static dynamic _mask(dynamic value) {
+    if (value is Map) {
+      final result = <String, dynamic>{};
+      value.forEach((key, item) {
+        final name = '$key';
+        result[name] = _sensitiveKeys.contains(name.toLowerCase())
+            ? '***MASKED***'
+            : _mask(item);
+      });
+      return result;
     }
-
-    mask(safeBody);
-
-    return const JsonEncoder.withIndent('  ').convert(safeBody);
+    if (value is List) {
+      return value.map(_mask).toList();
+    }
+    return value;
   }
 
   static String _prettyJson(String body) {
@@ -116,7 +129,7 @@ $stackTrace
 
     try {
       final decoded = jsonDecode(body);
-      return const JsonEncoder.withIndent('  ').convert(decoded);
+      return const JsonEncoder.withIndent('  ').convert(_mask(decoded));
     } catch (_) {
       return body;
     }
